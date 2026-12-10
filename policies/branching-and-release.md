@@ -7,7 +7,7 @@
 | **`dev`** (default) | integration branch for ongoing work; every pull request targets it | squash merges of reviewed pull requests |
 | **`main`** | only work that is **fully done**: consistent, reviewed, and meeting its exit criteria | release pull requests from `dev`, and hotfixes |
 
-`main` is never pushed to directly. Both branches are protected where the plan allows it: pull request required, at least one approving review, status checks green, linear history, no force pushes.
+`main` is never pushed to directly. Long-lived feature lines approved in a decision (for example the website's `site-kovar`, BR-16) are protected like `main` and merge to `main` only through their own merge bar. Both branches are protected where the plan allows it: pull request required, at least one approving review, status checks green, linear history, no force pushes.
 
 ## Feature branches
 
