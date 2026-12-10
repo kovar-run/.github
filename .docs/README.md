@@ -1,0 +1,10 @@
+# `.docs/`: working documents for kovar-run/.github
+
+Docs that support this repository's work plan: for contributors and agents, not readers of the published books.
+
+| Path | Holds |
+|---|---|
+| [`overview.md`](overview.md) | what this repository is for, its layout and its place in the organisation |
+| [`policies/`](policies) | the organisation's policies (canonical copy in kovar-run/.github) |
+| `architecture/` | design notes for this repository's internals, added as the work needs them |
+| `adr/` | repository-local decisions that are not language decisions (tooling, layout), `ADR-nnn-title.md` |

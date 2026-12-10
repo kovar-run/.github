@@ -1,0 +1,14 @@
+# AI agent policy
+
+AI agents (Claude Code, Codex, Cursor, Gemini and others) are welcome contributors and follow the same rules as people, plus these.
+
+1. **Read first.** Start every session with the repository's `AGENTS.md`, then `.tasks/board.md`, then the policy files in `.docs/policies/`.
+2. **One task, one branch.** Pick a task from `.tasks/`, mark it `in-progress` with your agent name, branch from `dev`, and open a pull request into `dev`. Never push to `main` or `dev` directly, never force-push shared branches.
+3. **Log the session.** Write `.dev/sessions/YYYY-MM-DD-<agent>-<task>.md` from the template: goal, what changed, what was checked, open questions. Keep it short.
+4. **Stay inside the design.** Do not invent decisions. If a choice is needed, propose it as a Draft entry in the right register and flag it in the pull request. Mark assumptions **(guess)**.
+5. **Keep ids unique.** Look up the next free id in the register before using one.
+6. **No secrets, no personal data** in prompts, commits, logs or generated files.
+7. **Verify, then claim.** Run the repository's check command before saying something works; paste the result into the pull request.
+8. **Attribute.** Add a `Co-Authored-By:` trailer for the agent and keep the DCO sign-off of the human who owns the change.
+
+Agent-specific setup lives in `.dev/agents/`. `CLAUDE.md` and other agent entry files only point to `AGENTS.md`, so there is one source of instructions.
