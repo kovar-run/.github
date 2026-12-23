@@ -4,7 +4,7 @@ Stage 0 (design baseline) is complete for every repository. Below are this repos
 
 ## Now (stage 1 · Executable spec)
 
-- [ ] WP-14.1 (Security and supply chain, stage 1 · Gate 0): threat model; SECURITY.md and disclosure policy
+- [x] WP-14.1 (Security and supply chain, stage 1 · Gate 0): threat model; SECURITY.md and disclosure policy
 - [x] WP-21.1 (Community, governance and adoption, stage 1 · Gate 0): CONTRIBUTING, code of conduct, RFC process, governance document; licence files (`MIT OR Apache-2.0`, CC BY 4.0 for spec and books), DCO check, trademark policy …
 
 ## Next (stage 2 · Front end and interpreter)
