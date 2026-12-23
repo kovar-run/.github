@@ -17,10 +17,12 @@ Maintainers will be listed here when they are appointed. A steering group or fou
 
 | Change | Where | Decided by |
 |---|---|---|
-| Fix, test, documentation | pull request | one reviewer |
-| Tooling or layout of one repository | ADR in its `.docs/adr/`, in the same pull request | one reviewer |
+| Fix, test, documentation | pull request | its author, once `check` is green |
+| Tooling or layout of one repository | ADR in its `.docs/adr/`, in the same pull request | its author, once `check` is green |
 | Shared policy or `flow/` | pull request here | project lead |
 | Language, std, tooling, ecosystem, laws | request for comments (RFC), below | project lead |
+
+While the repositories are private, authors merge their own pull requests ([development policy](policies/development-policy.md)). One reviewer becomes the rule before the public launch.
 
 ## Requests for comments
 
