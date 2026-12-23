@@ -86,11 +86,13 @@ class FlowTest(unittest.TestCase):
         repo = self.repo({
             ".tasks/streams/WS-08.md": stream,
             ".tasks/board.md": "- [ ] WP-08.04 and WP-08.4a\n- [ ] WP-99.1\n",
+            ".tasks/plan.md": "1. WP-08.5\n2. WP-98.1\n",
             ".tasks/items/WP-08.4-lists.md": "State: in-progress (claude)\n",
             ".tasks/items/lists.md": "State: started\n",
         })
         problems = flow.check_tasks(repo, None)
-        self.assertEqual(len(problems), 4, problems)
+        self.assertEqual(len(problems), 5, problems)
+        self.assertTrue(any(p.startswith(".tasks/plan.md:2: WP-98.1") for p in problems))
         self.assertTrue(any("finished" in p for p in problems) and any("WP-99.1" in p for p in problems))
 
     def test_secrets(self):

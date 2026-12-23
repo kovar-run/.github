@@ -7,6 +7,6 @@ The full text is kovar-run/kovar [`plan/08-work-process.md`](https://github.com/
 2. **Direction.** Changes flow from `spec` to `verification` and `conformance`, then to `book` and the code repositories. Linked pull requests merge together.
 3. **Branches.** `dev` everywhere for ongoing work; design snapshots are promoted to `main` in all repositories together and tagged `design-YYYY.MM.DD`.
 4. **Tasks.** One package or task per branch; state lives in the owning repository's `.tasks/items/`.
-5. **Stream machines (optional).** One VM per work stream with write access to its home repositories and read access to its inputs; it opens pull requests into `dev` and never pushes `dev` or `main`. A coordinator owns the boards and the stage reviews.
+5. **Leads.** Each repository has one lead agent with a work plan in `.tasks/plan.md`, which manages its own sub-agents ([repository leads](repository-leads.md)). A coordinator starts the leads and does the stage reviews.
 6. **Phase.** Building started on 23 December 2026 with stage 1. A repository takes implementation code from the stage the plan assigns to it.
 7. **Checks.** Every repository has one command, `./check`, run locally and by CI ([testing policy](testing-policy.md)).

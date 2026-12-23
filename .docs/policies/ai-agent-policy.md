@@ -2,7 +2,7 @@
 
 AI agents (Claude Code, Codex, Cursor, Gemini and others) are welcome contributors and follow the same rules as people, plus these.
 
-1. **Read first.** Start every session with the repository's `AGENTS.md`, then `.tasks/board.md`, then the policy files in `.docs/policies/`.
+1. **Read first.** Start every session with the repository's `AGENTS.md`, then `.tasks/plan.md` and `.tasks/board.md`, then the policy files in `.docs/policies/`.
 2. **One task, one branch.** Pick a task from `.tasks/`, mark it `in-progress` with your agent name, branch from `dev`, and open a pull request into `dev`. Never push to `main` or `dev` directly, never force-push shared branches.
 3. **Log the session.** Write `.dev/sessions/YYYY-MM-DD-<agent>-<task>.md` from the template: goal, what changed, what was checked, open questions. Keep it short.
 4. **Stay inside the design.** Do not invent decisions. If a choice is needed, propose it as a Draft entry in the right register and flag it in the pull request. Mark assumptions **(guess)**.
@@ -11,5 +11,6 @@ AI agents (Claude Code, Codex, Cursor, Gemini and others) are welcome contributo
 7. **Verify, then claim.** Run `./check` before saying something works; paste the result into the pull request.
 8. **Fast by measurement.** Use the fastest known way that is safe, compare before and after, and write the `Speed:` line ([performance policy](performance-policy.md)). Never call something fast that you did not measure.
 9. **Attribute.** Add a `Co-Authored-By:` trailer for the agent and keep the DCO sign-off of the human who owns the change.
+10. **One lead for each repository.** The lead owns its work plan and may split it among sub-agents; what it needs elsewhere it asks of that repository's lead ([repository leads](repository-leads.md)).
 
 Agent-specific setup lives in `.dev/agents/`. `CLAUDE.md` and other agent entry files only point to `AGENTS.md`, so there is one source of instructions.
