@@ -6,6 +6,6 @@ cd .github
 git switch dev
 ```
 
-- Markdown only.
+- Markdown and Python (standard library only).
 
-Before a pull request: After changing a policy here, copy it to every repo's `.docs/policies/` in the same week.
+Then run `./check`. It needs Python 3.11 or newer and git, and it is what CI runs ([`.docs/testing.md`](../.docs/testing.md)).
