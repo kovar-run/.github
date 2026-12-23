@@ -8,6 +8,7 @@ These policies apply to every repository in the kovar-run organisation. The cano
 | [design-policy.md](design-policy.md) | how a design choice is made, recorded and kept consistent |
 | [development-policy.md](development-policy.md) | when code starts, commits, reviews, quality gates, licences, security |
 | [testing-policy.md](testing-policy.md) | the one check command, what to test, and CI |
+| [performance-policy.md](performance-policy.md) | how code gets fast, how that is measured, and what stops a change |
 | [documentation-policy.md](documentation-policy.md) | how the books, specs and READMEs are written |
 | [ai-agent-policy.md](ai-agent-policy.md) | how AI agents work in these repositories |
 | [tasks-policy.md](tasks-policy.md) | how work streams and tasks are tracked in `.tasks/` |

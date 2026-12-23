@@ -112,6 +112,20 @@ class FlowTest(unittest.TestCase):
         with mock.patch.dict(os.environ, PR_TITLE="docs: " + "x" * 80):
             self.assertEqual(len(flow.check_commits(repo, "base")), 3)
 
+    def test_a_change_of_fast_code_says_what_was_measured(self):
+        repo = self.repo({".dev/flow.toml": '[speed]\npaths = ["src/*"]\n', "src/a/b.kov": "1", "notes.md": "1"})
+        self.git(repo, "add", ".")
+        self.git(repo, "commit", "-m", "start")
+        self.git(repo, "branch", "base")
+        (repo.root / "notes.md").write_text("2")
+        self.git(repo, "commit", "-a", "-s", "-m", "docs: change the notes")
+        self.assertEqual(flow.check_commits(repo, "base"), [])
+        (repo.root / "src/a/b.kov").write_text("2")
+        self.git(repo, "commit", "-a", "-s", "-m", "feat: change the code")
+        self.assertIn("src/a/b.kov has to be fast", flow.check_commits(repo, "base")[0])
+        self.git(repo, "commit", "--allow-empty", "-s", "-m", "test: measure", "-m", "Speed: no change (changed.py)")
+        self.assertEqual(flow.check_commits(repo, "base"), [])
+
     def test_steps_run_and_fail(self):
         repo = self.repo({".dev/flow.toml": """
             [[step]]

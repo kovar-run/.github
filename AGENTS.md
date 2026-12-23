@@ -10,7 +10,7 @@ This file is the single source of instructions for AI agents (and a quick start 
 
 1. This file.
 2. [`.tasks/board.md`](.tasks/board.md): what is being worked on now.
-3. [`.docs/policies/`](.docs/policies): branching and release, design, development, testing, documentation, AI agents, tasks.
+3. [`.docs/policies/`](.docs/policies): branching and release, design, development, testing, performance, documentation, AI agents, tasks.
 4. [`.docs/testing.md`](.docs/testing.md) and [`.docs/documentation.md`](.docs/documentation.md): how this repository is tested and documented.
 5. [`.docs/README.md`](.docs/README.md): this repository's other working docs.
 
