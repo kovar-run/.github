@@ -13,6 +13,6 @@
 
 1. **Same pull request.** A change to behaviour, a format, a command or a layout updates its documentation in the same pull request. The pull request template asks for it.
 2. **One home.** Each fact has one home, and other places link to it: rules in `spec`, teaching in `book`, a module or package's design in its own repository's `docs/`, contributor notes in `.docs/`.
-3. **Checked.** `./check` proves that links and anchors resolve, that code blocks are closed and name their language, and that tables agree with the files they describe. Use `kovar` for Kovar code, so examples can be found and run once the toolchain exists, and `text` for output and diagrams.
+3. **Checked.** `./check` proves that links and anchors resolve, that code blocks are closed and name their language, and that tables agree with the files they describe. Use `kov` for Kovar code: `tools/check_blocks.py` in [spec](https://github.com/kovar-run/spec) parses those blocks, and a second word on the fence (`lines`, `tokens`, `error E0104`, `no-parse`) says how. Use `text` for output and diagrams.
 4. **Published.** Books and the reference are built in `book` and shown on kovar.run. From 0.3, API reference pages come from doc comments through `kovar doc`; until then the design documents in `docs/` are the reference.
 5. **Local decisions.** A choice about tooling or layout that is not a language decision is an ADR in `.docs/adr/`.

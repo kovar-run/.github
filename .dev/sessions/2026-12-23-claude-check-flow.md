@@ -6,6 +6,8 @@
 
 **Checked:** `./check --org ..` passes here; the flow tests cover each shared check with a passing and a failing case.
 
+**Later the same day:** Kovar code blocks are named `kov`; `./check` rejects `kovar`.
+
 **Open questions / guesses:** the 1-core runner is assumed to have Python 3.11 or newer; the first CI run shows it.
 
 **Next:** the same flow in the other repositories.

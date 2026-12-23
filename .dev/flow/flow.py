@@ -73,7 +73,7 @@ class Page:
     """The links, anchors and code fences of one Markdown file."""
 
     def __init__(self, text):
-        self.links, self.anchors, self.untagged, self.open_fence = [], set(), [], None
+        self.links, self.anchors, self.untagged, self.misnamed, self.open_fence = [], set(), [], [], None
         fence, seen, prose = None, {}, []
         for number, line in enumerate(text.splitlines(), 1):
             marker = re.match(r"^[ >]*(?:(?:[-*+]|\d+[.)]) +)?(`{3,}|~{3,})\s*([^`]*)$", line)
@@ -86,6 +86,8 @@ class Page:
                 fence = (marker[1], number)
                 if not marker[2].strip():
                     self.untagged.append(number)
+                elif marker[2].split()[0] == "kovar":
+                    self.misnamed.append(number)
                 prose.append("")
                 continue
             prose.append(line)
@@ -173,6 +175,7 @@ def check_fences(repo, _org):
         if page.open_fence:
             problems.append(f"{path}:{page.open_fence}: code block is never closed")
         problems += [f"{path}:{line}: code block has no language (use `text` for plain text)" for line in page.untagged]
+        problems += [f"{path}:{line}: Kovar code blocks are named `kov`, not `kovar`" for line in page.misnamed]
     return problems
 
 

@@ -65,9 +65,9 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(flow.check_links(repo, None) + flow.check_fences(repo, None), [])
 
     def test_fences(self):
-        repo = self.repo({"a.md": "```kovar\nlet x = 1\n```\n\n````md\n```\n````\n\n```\nplain\n```\n\n- ```sh\n  ls\n  ```\n\n```text\nopen\n"})
+        repo = self.repo({"a.md": "```kov lines\nlet x = 1\n```\n\n````md\n```\n````\n\n```\nplain\n```\n\n- ```sh\n  ls\n  ```\n\n```text\nopen\n", "b.md": "```kovar\nlet x = 1\n```\n"})
         problems = flow.check_fences(repo, None)
-        self.assertEqual([p.split(": ")[0] for p in problems], ["a.md:17", "a.md:9"])
+        self.assertEqual([p.split(": ")[0] for p in problems], ["a.md:17", "a.md:9", "b.md:1"])
 
     def test_layout(self):
         agents = "## Layout\n\n- `docs/` design\n- `packages/{a,b}/` two\n- `kits/<name>/` · `.docs/` · `@kovar/x`\n\n## Rules\n\n- `gone/`\n"
