@@ -48,6 +48,7 @@ packages = ["spec-tools"]
 "data/" = "tables that other files are made from: diagnostics, laws, standards"
 "schemas/" = "schemas of the file formats"
 "tools/" = "the reference parser and the tools of this repository"
+"rfcs/" = "proposals for changes of the language"
 "history/" = "earlier versions, untouched"
 
 [conformance]
