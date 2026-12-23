@@ -2,7 +2,7 @@
 
 What the Kovar project protects, from whom, and which rule or work package answers each threat. It covers the project itself (repositories, builds, releases, registry) and the toolchain people run. It does not cover programs written in Kovar; their threats are the subject of Learn Kovar chapter 17A.
 
-**Status:** first version, stage 1 (WP-14.1). Most answers are designs. The "Now" column says what protects us today, and the "Planned" column says when the rest arrives. Review this file at the start of every stage, and when a design change adds an input, a service or a credential.
+**Status:** second version, stage 2. Most answers are designs. The "Now" column says what protects us today, and the "Planned" column says when the rest arrives. Review this file at the start of every stage, and when a design change adds an input, a service or a credential.
 
 ## What we protect
 
@@ -37,7 +37,7 @@ An outsider who sends pull requests or issues; a publisher whose account is stol
 | A CI action is replaced by a harmful version | actions pinned to a commit; one action in the shared job | the same for every release job |
 | A pull request steals credentials | the job has read access, no secrets and no stored git credentials; it uses `pull_request`, never `pull_request_target` | release jobs run only from protected tags, in a separate environment |
 | Text from a pull request is run as shell code | titles reach the job as environment variables, never inside a script | the same |
-| The compiler is altered so that it hides its own change | nothing is built yet | reproducible builds, the N-1 rule and double compilation with two compilers (KD-154, WP-14.13) |
+| The compiler is altered so that it hides its own change | the compiler has no third-party crate; its output is compared byte for byte on Linux and Windows for every change, and on macOS every week (gate S0) | reproducible builds, the N-1 rule and double compilation with two compilers (KD-154, WP-14.13) |
 
 ### Releases and registry
 
@@ -53,9 +53,9 @@ An outsider who sends pull requests or issues; a publisher whose account is stol
 
 | Threat | Now | Planned |
 |---|---|---|
-| Opening or checking a project runs its code | — | no build scripts and no install hooks; `kovar check` uses no network (WP-14.2, WP-14.4) |
-| Hostile source crashes or stalls the compiler | — | limits with diagnostics (L-19), 24-hour parser fuzzing before 0.1 (WP-14.2) |
-| A compile-time provider reads files or secrets | — | deterministic evaluation without clock, network or environment (L-24) |
+| Opening or checking a project runs its code | `kovar check` runs no program and opens no connection: the lint of every crate forbids the socket types (WP-14.2) | no build scripts and no install hooks when packages exist (WP-14.4) |
+| Hostile source crashes or stalls the compiler | a nesting limit with a diagnostic; two fuzzers, one of them every night; clippy forbids panics; no `unsafe` | 24 hours of parser fuzzing before 0.1 (WP-14.2); the other limits of L-19 with the features they bound |
+| A compile-time provider reads files or secrets | the interpreter has no clock, network, file or environment access | deterministic evaluation without clock, network or environment (L-24) |
 | A crafted manifest, index line or archive exhausts memory | — | bounded decoders (L-68) |
 | An archive writes outside its folder | — | `std.fs.Root` (L-67, KD-85) |
 
