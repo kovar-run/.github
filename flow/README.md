@@ -10,7 +10,7 @@ The canonical files behind `./check` in every kovar-run repository. The rules ar
 | [`sync.py`](sync.py) | not copied | copies these files, the policies, `CONTRIBUTING.md`, `SECURITY.md` and the pull request template |
 | [`tests/`](tests) | not copied | tests for both programs |
 
-The files are copied instead of called as a reusable workflow, so that `./check` works offline and without access to this private repository.
+The files are copied instead of called as a reusable workflow, so that `./check` works offline and without access to this repository.
 
 ## Change something shared
 
