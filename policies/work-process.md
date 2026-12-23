@@ -3,6 +3,7 @@
 The full text is kovar-run/kovar [`plan/08-work-process.md`](https://github.com/kovar-run/kovar/blob/dev/plan/08-work-process.md), with the machine manifest [`plan/stream-machines.toml`](https://github.com/kovar-run/kovar/blob/dev/plan/stream-machines.toml). In short:
 
 1. **Ownership.** Each work stream (WS-01…WS-24) has home repositories; their `.tasks/streams/` files hold its work packages.
+   Code is written in the repository that owns it and used elsewhere as a pinned package ([repositories policy](repositories-policy.md)).
 2. **Direction.** Changes flow from `spec` to `verification` and `conformance`, then to `book` and the code repositories. Linked pull requests merge together.
 3. **Branches.** `dev` everywhere for ongoing work; design snapshots are promoted to `main` in all repositories together and tagged `design-YYYY.MM.DD`.
 4. **Tasks.** One package or task per branch; state lives in the owning repository's `.tasks/items/`.

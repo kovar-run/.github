@@ -20,6 +20,9 @@ import tomllib
 from pathlib import Path
 from urllib.parse import unquote
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import packages  # noqa: E402
+
 ORG_URL = re.compile(r"https://github\.com/kovar-run/([\w.-]+)/(?:blob|tree)/(?:dev|main)(?:/([^#?]*))?(?:\?[^#]*)?(?:#(.*))?$")
 REQUIRED = [
     "README.md", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "SECURITY.md",
@@ -275,9 +278,57 @@ def check_shared(repo, _org):
     return problems
 
 
+def repositories():
+    """Which repository holds what: repositories.toml, beside this file."""
+    return tomllib.loads((Path(__file__).resolve().parent / "repositories.toml").read_text("utf-8"))
+
+
+def check_places(repo, _org):
+    """Every file is in the repository that owns its kind (repositories policy)."""
+    known = repositories()
+    mine = known.get(repo.name)
+    if mine is None:
+        return [f"{repo.name}: not in .dev/flow/repositories.toml"]
+    policy = "see .docs/policies/repositories-policy.md"
+    leaving = tuple(mine.get("leaving", {}))
+    places = {place.split("/")[0] for place in (*mine["holds"], *leaving)}
+    problems = [
+        f"{folder}/: not a folder of kovar-run/{repo.name}; {policy}"
+        for folder in sorted({f.split("/")[0] for f in repo.files if "/" in f and not f.startswith(".")} - places)
+    ]
+    for path in repo.files:
+        if path.startswith((".", *leaving)):
+            continue
+        if path.endswith(".kov") and not any(fnmatch.fnmatchcase(path, pattern) for pattern in mine.get("kovar", [])):
+            problems.append(f"{path}: Kovar source does not belong here; std is in kovar-run/std, `@kovar/` packages are in kovar-run/batteries; {policy}")
+        if not mine.get("battery") and Path(path).name == "kovar.toml" and "/fixtures/" not in f"/{path}":
+            try:
+                name = str(tomllib.loads(repo.text(path)).get("package", {}).get("name", ""))
+            except ValueError:
+                continue  # `data` reports it
+            if name.startswith("@kovar/"):
+                problems.append(f"{path}: `{name}` belongs in kovar-run/batteries or kovar-run/frameworks; {policy}")
+    return problems
+
+
+def check_pins(repo, _org):
+    """What the repository publishes and uses is declared and pinned."""
+    owners = {package: name for name, entry in repositories().items() for package in entry.get("packages", [])}
+    return packages.problems_in(repo.root, owners)
+
+
+def fetch_packages(repo):
+    """Bring the pinned packages of other repositories."""
+    try:
+        packages.fetch(repo.root)
+    except packages.Problem as problem:
+        return [str(problem)]
+    return []
+
+
 SHARED = {
     "files": check_files, "links": check_links, "fences": check_fences,
-    "layout": check_layout,
+    "layout": check_layout, "places": check_places, "pins": check_pins,
     "data": check_data, "tasks": check_tasks, "secrets": check_secrets, "shared": check_shared,
 }
 
@@ -356,10 +407,13 @@ def main(argv=None):
     jobs = [(name, lambda check=check: check(repo, options.org)) for name, check in SHARED.items()]
     if options.commits:
         jobs.append(("commits", lambda: check_commits(repo, options.commits)))
+    # A step may read them, also when it runs alone.
+    if packages.settings(repo.root).get("use") and (not options.names or set(options.names) & set(steps)):
+        jobs.append(("fetch", lambda: fetch_packages(repo)))
     jobs += [(name, lambda step=step: run_step(repo, step)) for name, step in steps.items()]
     failed = []
     for name, job in jobs:
-        if options.names and name not in options.names and name != "commits":
+        if options.names and name not in options.names and name not in ("commits", "fetch"):
             continue
         start = time.monotonic()
         problems = job()

@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  packages: read # of the other repositories, see .dev/packages.toml
 
 # A newer push makes the older run pointless, and minutes are limited.
 concurrency:
@@ -27,5 +28,6 @@ jobs:
       - name: ./check
         env:
           BASE: ${{ github.base_ref || 'dev' }}
+          GITHUB_TOKEN: ${{ github.token }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: ./check --commits "origin/$BASE"
