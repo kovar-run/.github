@@ -128,6 +128,16 @@ class FlowTest(unittest.TestCase):
         self.git(repo, "commit", "--allow-empty", "-s", "-m", "test: measure", "-m", "Speed: no change (changed.py)")
         self.assertEqual(flow.check_commits(repo, "base"), [])
 
+    def test_the_hard_rule_stands_in_agents_md(self):
+        old = "# A\n\n## What\n\nx\n\n## Read before you work\n\n1. This file.\n\n## Rules\n\n- Fast by measurement: old.\n- Other.\n"
+        new = sync.with_rule(old)
+        self.assertEqual(sync.with_rule(new), new)
+        self.assertLess(new.index("## The hard rule"), new.index("## Read before you work"))
+        self.assertNotIn("Fast by measurement", new)
+        self.assertEqual(sync.with_rule(new.replace("not equal to it", "or equal")), new)
+        self.assertNotEqual(flow.check_rule(self.repo({"AGENTS.md": old}), None), [])
+        self.assertEqual(flow.check_rule(self.repo({"AGENTS.md": new}, "spec"), None), [])
+
     def test_steps_run_and_fail(self):
         repo = self.repo({".dev/flow.toml": """
             [[step]]

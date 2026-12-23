@@ -335,9 +335,17 @@ def fetch_packages(repo):
     return []
 
 
+def check_rule(repo, _org):
+    """AGENTS.md, which every agent reads first, holds the hard rule word for word."""
+    if "AGENTS.md" not in repo.files:
+        return []
+    rule = (Path(__file__).resolve().parent / "hard-rule.txt").read_text("utf-8")
+    return [] if rule in repo.text("AGENTS.md") else ["AGENTS.md: the hard rule is missing or changed; run `flow/sync.py` of kovar-run/.github"]
+
+
 SHARED = {
     "files": check_files, "links": check_links, "fences": check_fences,
-    "layout": check_layout, "places": check_places, "pins": check_pins, "readme": check_readme,
+    "layout": check_layout, "places": check_places, "pins": check_pins, "readme": check_readme, "rule": check_rule,
     "data": check_data, "tasks": check_tasks, "secrets": check_secrets, "shared": check_shared,
 }
 
