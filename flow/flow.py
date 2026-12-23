@@ -226,7 +226,7 @@ def check_data(repo, _org):
 
 
 def check_tasks(repo, _org):
-    """Task states are valid, and the board names packages that the streams hold."""
+    """Task states are valid, and the board and the plan name packages that the streams hold."""
     problems, known = [], set()
     for path in repo.files:
         if path.startswith(".tasks/streams/"):
@@ -242,8 +242,7 @@ def check_tasks(repo, _org):
             state = re.search(r"^State: *(.*)$", repo.text(path), re.M)
             if not state or not STATE.match(state[1].strip()):
                 problems.append(f"{path}: needs a 'State:' line with one of the policy's states")
-    board = ".tasks/board.md"
-    if board in repo.files:
+    for board in (path for path in (".tasks/board.md", ".tasks/plan.md") if path in repo.files):
         for line, text in enumerate(repo.text(board).splitlines(), 1):
             for package in PACKAGE.finditer(text):
                 if (int(package[1]), int(package[2])) not in known:

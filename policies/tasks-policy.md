@@ -8,6 +8,7 @@ Work is planned in the build plan (kovar `plan/05-stages.md`, `plan/06-workstrea
 .tasks/
 ├── README.md        this format, for the repository
 ├── board.md         Now / Next / Later for this repository
+├── plan.md          who leads, in what order, what can be done at the same time, needs and gives
 ├── streams/         one file per work stream that touches this repository (WS-nn)
 └── items/           one file per task once it is picked up: WP-<ws>.<stage>-<slug>.md
 ```

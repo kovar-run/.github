@@ -5,6 +5,7 @@ Format and states: [`.docs/policies/tasks-policy.md`](../.docs/policies/tasks-po
 | Path | Holds |
 |---|---|
 | [`board.md`](board.md) | Now / Next / Later |
+| [`plan.md`](plan.md) | who leads, what comes next, what can be done at the same time |
 | [`streams/`](streams) | one file per work stream with every package by stage |
 | `items/` | one file per task in progress or done |
 

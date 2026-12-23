@@ -6,6 +6,7 @@ These policies apply to every repository in the kovar-run organisation. The cano
 |---|---|
 | [branching-and-release.md](branching-and-release.md) | `dev` and `main`, branch names, merges, tags, hotfixes |
 | [repositories-policy.md](repositories-policy.md) | which code goes into which repository, and how they use each other's code |
+| [repository-leads.md](repository-leads.md) | who leads a repository, how a lead uses sub-agents, and how it asks another repository for something |
 | [design-policy.md](design-policy.md) | how a design choice is made, recorded and kept consistent |
 | [development-policy.md](development-policy.md) | when code starts, commits, reviews, quality gates, licences, security |
 | [testing-policy.md](testing-policy.md) | the one check command, what to test, and CI |

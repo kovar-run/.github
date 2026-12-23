@@ -61,6 +61,8 @@ Most often this is `std` and the compiler. Each step is a pull request that is g
 2. **Then the user.** Work on both with `link`; after the first merge, `update` and merge the second.
 3. **Then take away** what nobody uses any more.
 
+To ask another repository for something, see [repository leads](repository-leads.md).
+
 ## Code that is in the wrong place
 
 The map lists it under `leaving`, with its new home. It may change until it moves, so that running work does not stop. The task that owns it moves it when its open pull requests are merged:
