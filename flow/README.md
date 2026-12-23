@@ -9,6 +9,7 @@ The canonical files behind `./check` in every kovar-run repository. The rules ar
 | [`packages.py`](packages.py) | `.dev/flow/packages.py` | publishes and fetches the packages between repositories |
 | [`repositories.toml`](repositories.toml) | `.dev/flow/repositories.toml` | which repository holds what, and which others it needs |
 | [`readme.py`](readme.py) | `.dev/flow/readme.py` | writes the list of repositories in every README |
+| [`hard-rule.txt`](hard-rule.txt) | `.dev/flow/hard-rule.txt` and a section of `AGENTS.md` | faster than Rust, and never less safe; `./check rule` compares the section |
 | [`packages.yml`](packages.yml) | `.github/workflows/packages.yml` | the CI job that publishes, only where `.dev/packages.toml` has `[[publish]]` with `files`; `sync.py` writes its paths |
 | [`check.yml`](check.yml) | `.github/workflows/check.yml` | the CI job, unless the repository sets `own_workflow = true` |
 | [`sync.py`](sync.py) | not copied | copies these files, the policies, `CONTRIBUTING.md`, `SECURITY.md` and the pull request template |

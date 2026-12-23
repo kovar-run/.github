@@ -9,7 +9,7 @@ AI agents (Claude Code, Codex, Cursor, Gemini and others) are welcome contributo
 5. **Keep ids unique.** Look up the next free id in the register before using one.
 6. **No secrets, no personal data** in prompts, commits, logs or generated files.
 7. **Verify, then claim.** Run `./check` before saying something works; paste the result into the pull request.
-8. **Fast by measurement.** Use the fastest known way that is safe, compare before and after, and write the `Speed:` line ([performance policy](performance-policy.md)). Never call something fast that you did not measure.
+8. **Faster than Rust, and never less safe.** This is the hard rule at the top of every `AGENTS.md`. Before writing, look for the best known way and try one that Rust does not use. Measure beside Rust, C and Go, and write the `Speed:` line ([performance policy](performance-policy.md)). What is not ahead of Rust stays an open task with its number. Never call something fast that you did not measure, and never give up a check, a proof or a protection for speed.
 9. **Attribute.** Add a `Co-Authored-By:` trailer for the agent and keep the DCO sign-off of the human who owns the change.
 
 Agent-specific setup lives in `.dev/agents/`. `CLAUDE.md` and other agent entry files only point to `AGENTS.md`, so there is one source of instructions.

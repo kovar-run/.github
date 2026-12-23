@@ -16,7 +16,7 @@
 
 ## Speed
 
-<!-- What was measured before and after, or why nothing can have changed. See .docs/policies/performance-policy.md -->
+<!-- What was measured before and after, and against Rust, C and Go; what is not ahead of Rust yet and its task; or why nothing can have changed. Nothing safe or secure is given up for speed. See .docs/policies/performance-policy.md -->
 
 ## Checklist
 

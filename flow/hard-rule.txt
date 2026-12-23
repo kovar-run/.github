@@ -1,0 +1,11 @@
+## The hard rule: faster than Rust, and never less safe
+
+Avaye decided this on 23 December 2026. It holds for every person and agent, every repository and every stage, and comes before convenience and habit.
+
+1. **The goal is to be faster than Rust, not equal to it.** Every language feature, `std` function, battery, tool and compiler stage is measured beside Rust, and beside C and Go where they can do the same.
+2. **Nothing safe or secure is given up for speed:** no check that was not proved useless, no undefined behaviour in safe code, no wrong answer, no weaker protection, no broken standard.
+3. **Look for the best way before you write.** Search all languages and papers, and try at least one way that Rust does not use. Bold ideas are welcome when a rule, a proof or a test shows that they are safe. The fastest safe way is taken.
+4. **It is done when a measurement shows that it is faster than Rust.** Equal is done only when the measurement also shows that the machine is the limit. Until then it stays an open task with its number, and nobody reports it as won.
+5. **Say what you measured** in a `Speed:` line. Where there is no code yet, the design says what each operation costs, what Rust, C and Go need for the same, and how Kovar gets ahead.
+
+How to do it: [performance policy](.docs/policies/performance-policy.md). A change to the language also brings its entry in `data/costs.toml` of [`spec`](https://github.com/kovar-run/spec/blob/dev/spec/COSTS.md).

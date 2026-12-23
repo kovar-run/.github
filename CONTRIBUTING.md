@@ -11,6 +11,7 @@ Kovar is being built in stages, and stage 1 (the executable specification) start
 
 ## Ground rules
 
+- **Faster than Rust, and never less safe.** That is the goal of every feature, library and tool, and equal is not enough. The hard rule at the top of each `AGENTS.md` says when something is done.
 - **Developer Certificate of Origin.** Every commit carries a `Signed-off-by:` line (`git commit -s`). There is no CLA, so no single party can relicense the project (KD-141).
 - **Licences.** Code is `MIT OR Apache-2.0`; specification, books and website text are CC BY 4.0. Your contribution comes in under the licence of the files you change.
 - **The spec wins.** When a book and the spec disagree, the spec in [`kovar-run/spec`](https://github.com/kovar-run/spec) is normative. Report the difference as a gap.

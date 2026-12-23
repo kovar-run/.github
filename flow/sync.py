@@ -10,6 +10,7 @@ It writes the files, `.dev/flow/shared.sha256` and the list of repositories in t
 import argparse
 import hashlib
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -29,6 +30,7 @@ def shared_files():
         ".dev/flow/flow.py": HOME / "flow/flow.py",
         ".dev/flow/packages.py": HOME / "flow/packages.py",
         ".dev/flow/readme.py": HOME / "flow/readme.py",
+        ".dev/flow/hard-rule.txt": HOME / "flow/hard-rule.txt",
         ".dev/flow/repositories.toml": HOME / "flow/repositories.toml",
         WORKFLOW: HOME / "flow/check.yml",
         "CONTRIBUTING.md": HOME / "CONTRIBUTING.md",
@@ -74,11 +76,24 @@ def name_of(repo):
     return (tomllib.loads(settings.read_text("utf-8")) if settings.is_file() else {}).get("repo", repo.resolve().name)
 
 
+def with_rule(text):
+    """AGENTS.md with the hard rule as the first thing to read, in place of an older one."""
+    rule = (HOME / "flow/hard-rule.txt").read_text("utf-8")
+    text = re.sub(r"^## The hard rule\b.*?(?=^## )", "", text, count=1, flags=re.M | re.S)
+    # Its first form was one line of the rules.
+    text = re.sub(r"^- Fast by measurement: .*\n", "", text, flags=re.M)
+    before, heading, after = text.partition("## Read before you work\n")
+    return f"{before}{rule}\n{heading}{after}" if heading else f"{text.rstrip()}\n\n{rule}"
+
+
 def behind(repo):
     """The shared files that are missing or different in `repo`."""
     files = contents_for(repo)
     stale = [path for path, data in files.items() if not (repo / path).is_file() or (repo / path).read_bytes() != data]
     stale += readme.out_of_date(repo, name_of(repo), readme.repositories()) if name_of(repo) in readme.repositories() else []
+    agents = repo / "AGENTS.md"
+    if agents.is_file() and with_rule(agents.read_text("utf-8")) != agents.read_text("utf-8"):
+        stale.append("AGENTS.md")
     listed = repo / ".dev/flow/shared.sha256"
     if not listed.is_file() or listed.read_text("utf-8") != manifest(files):
         stale.append(".dev/flow/shared.sha256")
@@ -95,6 +110,9 @@ def copy(repo):
             if source:
                 target.chmod(source.stat().st_mode)
     (repo / ".dev/flow/shared.sha256").write_text(manifest(files), "utf-8")
+    agents = repo / "AGENTS.md"
+    if agents.is_file():
+        agents.write_text(with_rule(agents.read_text("utf-8")), "utf-8")
     settings = repo / ".dev/flow.toml"
     if not settings.is_file():
         settings.write_text(f'repo = "{repo.resolve().name}"\n', "utf-8")
