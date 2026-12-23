@@ -8,24 +8,29 @@
 <h3 align="center">The Kovar Programming Language</h3>
 <p align="center"><strong>Systems-level power. Application-level simplicity.</strong><br>Human-readable. Machine-verifiable. Native by design.</p>
 
-Kovar is a compiled, memory-safe language for backend services, cloud infrastructure, CLI tools and performance-sensitive systems on CPU and GPU servers. It is being **designed in the open, spec and book first**: nothing is implemented yet.
+Kovar is a compiled, memory-safe language for backend services, cloud infrastructure, CLI tools and performance-sensitive systems on CPU and GPU servers. It is being built in stages. The spec and the books come first, and the compiler runs its first programs; there is no release yet.
 
-| Repository | What it holds |
-|---|---|
-| [`kovar`](https://github.com/kovar-run/kovar) | Core language: compiler, runtime and tools, plus the build plan |
-| [`spec`](https://github.com/kovar-run/spec) | Canonical language specification and design registers |
-| [`book`](https://github.com/kovar-run/book) | Learn Kovar, the Kovar Reference and the Spec Tracker |
-| [`std`](https://github.com/kovar-run/std) | The Kovar standard library |
-| [`batteries`](https://github.com/kovar-run/batteries) | Official @kovar/* ecosystem packages |
-| [`frameworks`](https://github.com/kovar-run/frameworks) | Application frameworks: backend, web, mobile, desktop |
-| [`registry`](https://github.com/kovar-run/registry) | Package registry service and index |
-| [`conformance`](https://github.com/kovar-run/conformance) | Language conformance suite |
-| [`benchmarks`](https://github.com/kovar-run/benchmarks) | Reproducible performance benchmarks |
-| [`verification`](https://github.com/kovar-run/verification) | Formal models (TLA+, Lean) and verification |
-| [`examples`](https://github.com/kovar-run/examples) | Reference applications and workloads |
-| [`editors`](https://github.com/kovar-run/editors) | Editor plugins and the tree-sitter grammar |
-| [`brand`](https://github.com/kovar-run/brand) | Brand book, logo, colours, drawings and their generators |
-| [`website`](https://github.com/kovar-run/website) | The official kovar.run website (Pug + TypeScript + Bun) |
+<!-- repositories: written by .dev/flow/readme.py -->
+
+| Repository | What it is for | Needs |
+|---|---|---|
+| [`kovar`](https://github.com/kovar-run/kovar) | Both compilers, the runtime, everything behind the `kovar` command, and the build plan | [`spec`](https://github.com/kovar-run/spec), [`conformance`](https://github.com/kovar-run/conformance), [`std`](https://github.com/kovar-run/std), [`benchmarks`](https://github.com/kovar-run/benchmarks) |
+| [`std`](https://github.com/kovar-run/std) | The standard library: its design and its source | [`spec`](https://github.com/kovar-run/spec), [`conformance`](https://github.com/kovar-run/conformance), [`kovar`](https://github.com/kovar-run/kovar) |
+| [`spec`](https://github.com/kovar-run/spec) | The normative text, the grammar, the tables and the reference parser | none |
+| [`conformance`](https://github.com/kovar-run/conformance) | Tests that hold for every compiler, and the established suites for std and batteries | [`spec`](https://github.com/kovar-run/spec), [`kovar`](https://github.com/kovar-run/kovar) |
+| [`verification`](https://github.com/kovar-run/verification) | TLA+ models and Lean proofs | [`spec`](https://github.com/kovar-run/spec), [`conformance`](https://github.com/kovar-run/conformance) |
+| [`batteries`](https://github.com/kovar-run/batteries) | Every `@kovar/…` package that is not std and not a framework | [`spec`](https://github.com/kovar-run/spec), [`conformance`](https://github.com/kovar-run/conformance), [`std`](https://github.com/kovar-run/std), [`kovar`](https://github.com/kovar-run/kovar) |
+| [`frameworks`](https://github.com/kovar-run/frameworks) | The application frameworks `@kovar/app`, `server`, `ui`, `webapp`, `mobile` and `desktop` | [`batteries`](https://github.com/kovar-run/batteries), [`std`](https://github.com/kovar-run/std), [`kovar`](https://github.com/kovar-run/kovar), [`book`](https://github.com/kovar-run/book) |
+| [`registry`](https://github.com/kovar-run/registry) | The package registry: server, index, mirror and web pages | [`spec`](https://github.com/kovar-run/spec), [`conformance`](https://github.com/kovar-run/conformance), [`std`](https://github.com/kovar-run/std), [`kovar`](https://github.com/kovar-run/kovar) |
+| [`benchmarks`](https://github.com/kovar-run/benchmarks) | Programs that are measured, in every language, and what was measured | [`kovar`](https://github.com/kovar-run/kovar) |
+| [`examples`](https://github.com/kovar-run/examples) | Whole programs for people to read and run, from one page to reference applications | [`kovar`](https://github.com/kovar-run/kovar), [`spec`](https://github.com/kovar-run/spec) |
+| [`editors`](https://github.com/kovar-run/editors) | Everything that an editor needs, except the language server | [`conformance`](https://github.com/kovar-run/conformance), [`kovar`](https://github.com/kovar-run/kovar), [`brand`](https://github.com/kovar-run/brand) |
+| [`book`](https://github.com/kovar-run/book) | Learn Kovar, the frameworks book and the reference, as pages and PDFs | [`spec`](https://github.com/kovar-run/spec), [`std`](https://github.com/kovar-run/std), [`batteries`](https://github.com/kovar-run/batteries), [`verification`](https://github.com/kovar-run/verification), [`conformance`](https://github.com/kovar-run/conformance), [`kovar`](https://github.com/kovar-run/kovar), [`brand`](https://github.com/kovar-run/brand) |
+| [`website`](https://github.com/kovar-run/website) | The website kovar.run | [`book`](https://github.com/kovar-run/book), [`brand`](https://github.com/kovar-run/brand) |
+| [`brand`](https://github.com/kovar-run/brand) | Logo, colours, drawings and the brand book | none |
+| [`.github`](https://github.com/kovar-run/.github) | The front page of the organisation, the policies, and the shared files of all repositories | none |
+
+<!-- /repositories -->
 
 Start with [Learn Kovar](https://github.com/kovar-run/book), the [specification](https://github.com/kovar-run/spec) and the [build plan](https://github.com/kovar-run/kovar/tree/main/plan).
 
