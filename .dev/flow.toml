@@ -1,0 +1,14 @@
+# What ./check runs here besides the shared checks. See .docs/testing.md.
+repo = ".github"
+
+[[step]]
+name = "flow"
+about = "tests for the shared check runner and the sync tool"
+run = "python3 -m unittest discover -s flow/tests"
+needs = ["python3"]
+
+[[step]]
+name = "sync"
+about = "this repository's own copies of the shared files are current"
+run = "python3 flow/sync.py --check ."
+needs = ["python3"]

@@ -2,7 +2,7 @@
 
 ## Phase rule
 
-Until a repository's first gate (see `.tasks/`), only design documents, scaffolding and tooling for the documents are accepted. Implementation code starts with the stage that the build plan assigns to that repository. Exception: the website (Pug + TypeScript + Bun), which is built now and rebuilt in Kovar later.
+**Building started on 23 December 2026 with stage 1 (Gate 0).** Implementation code is accepted in a repository from the stage that the build plan assigns to it (its first package in `.tasks/board.md`). Before that stage, a repository takes design documents, consistency tests, formats, scaffolding and tooling. The website (Pug + TypeScript + Bun) is built now and rebuilt on Kovar Frameworks later (BR-16).
 
 ## Commits
 
@@ -19,11 +19,14 @@ Until a repository's first gate (see `.tasks/`), only design documents, scaffold
 
 ## Quality gates
 
+`./check` passes before every merge ([testing policy](testing-policy.md)). Each repository lists the steps below in its `.dev/flow.toml`.
+
 | Repository kind | Must pass before merge |
 |---|---|
-| spec, book | links resolve; ids exist and are unique; spelling and style lint |
+| spec, book | links resolve; ids exist and are unique; generated pages build with every image |
 | verification | every changed model's TLC runs reproduce RESULTS.md |
-| code (from Gate 0) | build, unit tests, conformance subset, formatter, linter, no new warnings |
+| code (from its first stage) | build, unit tests, conformance subset, formatter, linter, no new warnings |
+| repositories without code yet | consistency tests between their documents, tables and folders |
 | website | `bun run check` and `bun run build` |
 
 ## Licences

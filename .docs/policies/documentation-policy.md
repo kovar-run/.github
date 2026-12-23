@@ -6,4 +6,13 @@
 - **Every code example** is complete enough to compile once the toolchain exists, and will be doc-tested against a pinned toolchain.
 - **Status honesty.** Unimplemented features say so; plans are labelled as plans; numbers are targets until measured.
 - **Per-repository docs** live in `.docs/` (working documents that support the repo's plan) or in the repository's published folders (`docs/`, `learn-kovar/`, `spec/`). `.docs/` is for contributors and agents; published folders are for readers.
+- **Every repository says how it is tested and documented** in `.docs/testing.md` and `.docs/documentation.md`, both linked from its README.
 - **Generated files** (`*.html` pages, `workplan.json`) are never edited by hand; change the generator and rerun it.
+
+## How a documentation change moves
+
+1. **Same pull request.** A change to behaviour, a format, a command or a layout updates its documentation in the same pull request. The pull request template asks for it.
+2. **One home.** Each fact has one home, and other places link to it: rules in `spec`, teaching in `book`, a module or package's design in its own repository's `docs/`, contributor notes in `.docs/`.
+3. **Checked.** `./check` proves that links and anchors resolve, that code blocks are closed and name their language, and that tables agree with the files they describe. Use `kovar` for Kovar code, so examples can be found and run once the toolchain exists, and `text` for output and diagrams.
+4. **Published.** Books and the reference are built in `book` and shown on kovar.run. From 0.3, API reference pages come from doc comments through `kovar doc`; until then the design documents in `docs/` are the reference.
+5. **Local decisions.** A choice about tooling or layout that is not a language decision is an ADR in `.docs/adr/`.

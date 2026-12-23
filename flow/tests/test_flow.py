@@ -1,0 +1,165 @@
+"""Tests for the shared check runner and the sync tool. Run: python3 -m unittest discover -s flow/tests"""
+
+import contextlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import flow  # noqa: E402
+import sync  # noqa: E402
+
+
+class FlowTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.org = Path(folder.name)
+
+    def repo(self, files, name="std"):
+        root = self.org / name
+        for path, text in files.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(text, "utf-8")
+        subprocess.run(["git", "init", "-q", "-b", "dev", root], check=True)
+        return flow.Repo(root)
+
+    def git(self, repo, *arguments):
+        identity = ["-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+        subprocess.run(["git", *identity, *arguments], cwd=repo.root, check=True, capture_output=True)
+
+    def run_check(self, repo, *arguments):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = flow.main(["--root", str(repo.root), *arguments])
+        return code, output.getvalue()
+
+    def test_good_links_pass(self):
+        repo = self.repo({
+            "a.md": "# One two\n\n## `x!` & y\n\n## Same\n\n## Same\n\n<a id=\"own\"></a>\n"
+                    "[1](#one-two) [2](#x--y) [3](#same-1) [4](#own) [5](docs/b%20c.md#top) [6](/docs/)\n"
+                    "[7](https://example.com/x) [8](mailto:a@b.c) [9](../../issues) `[no](gone.md)`\n\n[ref]: docs/b%20c.md\n",
+            "docs/b c.md": "# Top\n\n```md\n[not a link](gone.md)\n```\n<!-- [nor this](gone.md) -->\n",
+        })
+        self.assertEqual(flow.check_links(repo, None), [])
+
+    def test_bad_links_fail_with_their_line(self):
+        repo = self.repo({"a.md": "# A\n\n[x](gone.md)\n[`y`](#nope)\n<img src=\"no.svg\">\n[z](../other/file.md)\n\n[r]: lost.md\n"})
+        problems = flow.check_links(repo, None)
+        self.assertEqual([p.split(": ")[0] for p in problems], ["a.md:3", "a.md:4", "a.md:6", "a.md:8", "a.md:5"])
+
+    def test_links_between_repositories(self):
+        self.repo({"docs/m.md": "# Here\n"}, "spec")
+        url = "https://github.com/kovar-run/spec/blob/dev/docs/m.md"
+        repo = self.repo({"a.md": f"[a]({url}#here)\n[b]({url}#gone)\n[c]({url[:-4]}x.md)\n"})
+        self.assertEqual(flow.check_links(repo, None), [])
+        self.assertEqual([p.split(": ")[0] for p in flow.check_links(repo, self.org)], ["a.md:2", "a.md:3"])
+
+    def test_skipped_files_are_not_read(self):
+        repo = self.repo({".dev/flow.toml": 'docs.skip = ["history/*"]', "history/old.md": "[x](gone.md)\n```\n"})
+        self.assertEqual(flow.check_links(repo, None) + flow.check_fences(repo, None), [])
+
+    def test_fences(self):
+        repo = self.repo({"a.md": "```kovar\nlet x = 1\n```\n\n````md\n```\n````\n\n```\nplain\n```\n\n- ```sh\n  ls\n  ```\n\n```text\nopen\n"})
+        problems = flow.check_fences(repo, None)
+        self.assertEqual([p.split(": ")[0] for p in problems], ["a.md:17", "a.md:9"])
+
+    def test_layout(self):
+        agents = "## Layout\n\n- `docs/` design\n- `packages/{a,b}/` two\n- `kits/<name>/` · `.docs/` · `@kovar/x`\n\n## Rules\n\n- `gone/`\n"
+        repo = self.repo({"AGENTS.md": agents, "docs/x": "", "packages/a/x": "", "kits/x": "", ".docs/x": "", "extra/x": ""})
+        problems = flow.check_layout(repo, None)
+        self.assertEqual(len(problems), 2, problems)
+        self.assertIn("packages/b/", problems[0])
+        self.assertIn("extra/", problems[1])
+
+    def test_data(self):
+        repo = self.repo({"a.json": "{}", "b.json": "{,}", "c.toml": "x = ", "d/tsconfig.json": "// ok\n{}", ".dev/flow.toml": 'data.skip = ["d/*"]'})
+        self.assertEqual([p.split(": ")[0] for p in flow.check_data(repo, None)], ["b.json", "c.toml"])
+
+    def test_tasks(self):
+        stream = "| Package | State |\n|---|---|\n| WP-08.4 | done (2026-12-23) |\n| WP-08.5 | finished |\n"
+        repo = self.repo({
+            ".tasks/streams/WS-08.md": stream,
+            ".tasks/board.md": "- [ ] WP-08.04 and WP-08.4a\n- [ ] WP-99.1\n",
+            ".tasks/items/WP-08.4-lists.md": "State: in-progress (claude)\n",
+            ".tasks/items/lists.md": "State: started\n",
+        })
+        problems = flow.check_tasks(repo, None)
+        self.assertEqual(len(problems), 4, problems)
+        self.assertTrue(any("finished" in p for p in problems) and any("WP-99.1" in p for p in problems))
+
+    def test_secrets(self):
+        token = "ghp_" + "a1B2" * 9
+        repo = self.repo({"a.txt": f"ok\nkey = {token}\n", "b.pem": "-----BEGIN RSA " + "PRIVATE KEY-----\n", "c.md": "ghp_short\n"})
+        problems = flow.check_secrets(repo, None)
+        self.assertEqual([p.split(": ")[0] for p in problems], ["a.txt:2", "b.pem:1"])
+        self.assertNotIn(token, "".join(problems))
+
+    def test_commits(self):
+        repo = self.repo({"a": "1"})
+        self.git(repo, "add", ".")
+        self.git(repo, "commit", "-m", "start")
+        self.git(repo, "branch", "base")
+        self.git(repo, "commit", "--allow-empty", "-s", "-m", "feat(core): add lists")
+        self.assertEqual(flow.check_commits(repo, "base"), [])
+        self.git(repo, "commit", "--allow-empty", "-m", "Add maps")
+        self.assertEqual(len(flow.check_commits(repo, "base")), 2)
+        with mock.patch.dict(os.environ, PR_TITLE="docs: " + "x" * 80):
+            self.assertEqual(len(flow.check_commits(repo, "base")), 3)
+
+    def test_steps_run_and_fail(self):
+        repo = self.repo({".dev/flow.toml": """
+            [[step]]
+            name = "good"
+            run = "true"
+            [[step]]
+            name = "bad"
+            run = "exit 3"
+            [[step]]
+            name = "tool"
+            run = "true"
+            needs = ["no-such-tool"]
+        """})
+        self.assertEqual(self.run_check(repo, "good")[0], 0)
+        code, output = self.run_check(repo, "bad", "tool")
+        self.assertEqual(code, 1)
+        self.assertIn("exited with 3", output)
+        self.assertIn("no-such-tool", output)
+        self.assertIn("failed: bad, tool", output)
+
+    def test_sync_then_edit(self):
+        repo = self.repo({"README.md": "# Std\n"})
+        self.assertTrue(sync.behind(repo.root))
+        sync.copy(repo.root)
+        self.assertEqual(sync.behind(repo.root), [])
+        self.assertEqual(flow.check_shared(flow.Repo(repo.root), None), [])
+        self.assertTrue(os.access(repo.root / "check", os.X_OK))
+        (repo.root / "CONTRIBUTING.md").write_text("mine", "utf-8")
+        self.assertEqual(len(flow.check_shared(flow.Repo(repo.root), None)), 1)
+
+    def test_old_python_is_explained(self):
+        repo = self.repo({"README.md": "# Std\n"})
+        sync.copy(repo.root)
+        old = self.org / "bin/python3"
+        old.parent.mkdir()
+        old.write_text("#!/bin/sh\nexit 1\n", "utf-8")
+        old.chmod(0o755)
+        path = f"{old.parent}:{os.environ['PATH']}"
+        run = subprocess.run([repo.root / "check"], env={"PATH": path}, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("3.11", run.stderr)
+
+    def test_own_workflow_is_left_alone(self):
+        repo = self.repo({".dev/flow.toml": 'own_workflow = true\n', sync.WORKFLOW: "mine"})
+        sync.copy(repo.root)
+        self.assertEqual((repo.root / sync.WORKFLOW).read_text("utf-8"), "mine")
+        self.assertEqual(sync.behind(repo.root), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
