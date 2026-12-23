@@ -17,6 +17,7 @@ It needs Python 3.11 or newer and git. A repository that needs more says so in `
 | Part | Where it is defined | What it covers |
 |---|---|---|
 | Shared checks | `.dev/flow/flow.py`, copied from [`kovar-run/.github` `flow/`](https://github.com/kovar-run/.github/tree/dev/flow) | required files, links and anchors, code blocks, the layout in `AGENTS.md`, JSON and TOML syntax, task states, secrets, unedited shared files |
+| Commits, with `--commits` | the same file | sign-off, subject, and a `Speed:` line when a branch changes code that has to be fast |
 | Repository steps | `[[step]]` in `.dev/flow.toml` | the repository's own tests: unit tests, fixtures, builds, consistency tests |
 
 A step has a `name`, an `about` line, the command to `run` and the tools it `needs`:

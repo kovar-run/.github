@@ -27,6 +27,7 @@
 | spec, book | links resolve; ids exist and are unique; generated pages build with every image |
 | verification | every changed model's TLC runs reproduce RESULTS.md |
 | code (from its first stage) | build, unit tests, conformance subset, formatter, linter, no new warnings |
+| compilers, runtime, std, batteries | the same, and no program slower than the limits of the [performance policy](performance-policy.md) |
 | repositories without code yet | consistency tests between their documents, tables and folders |
 | website | `bun run check` and `bun run build` |
 

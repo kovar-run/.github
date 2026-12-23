@@ -22,4 +22,11 @@ The files are copied instead of called as a reusable workflow, so that `./check`
 
 1. Run `python3 flow/sync.py ../<repository>`. It also starts `.dev/flow.toml`.
 2. Add the repository's tests as `[[step]]` entries in `.dev/flow.toml`. `docs.skip` takes file patterns whose Markdown is not checked, for imported history; `data.skip` does the same for JSON and TOML files.
-3. Write `.docs/testing.md` and `.docs/documentation.md`, link both from the README and `AGENTS.md`, and run `./check`.
+3. If the repository holds code that has to be fast, name it, and a branch that touches it needs a `Speed:` line ([performance policy](../policies/performance-policy.md)):
+
+   ```toml
+   [speed]
+   paths = ["src/*"]   # file patterns; `*` also matches `/`
+   ```
+
+4. Write `.docs/testing.md` and `.docs/documentation.md`, link both from the README and `AGENTS.md`, and run `./check`.

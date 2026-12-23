@@ -9,7 +9,8 @@ Kovar is designed before it is built. The design is the product until Gate 0; it
 3. **Safety by default.** Core laws are always on; Default laws are on with an audited opt-out; Opt-in laws are few.
 4. **No runtime magic.** No runtime reflection or DI container; wiring and derives are generated at compile time.
 5. **Self-hosting.** std, runtime and all first-party libraries are written in Kovar; the compiler becomes self-hosting at 1.3 (KD-101).
-6. **Evidence before claims.** No unmeasured numbers in public; comparisons name the other side's version and check date.
+6. **Fast by design.** A proposal says what it costs at run time, also for those who do not use it, and that cost is nothing (KD-237, [performance policy](performance-policy.md)).
+7. **Evidence before claims.** No unmeasured numbers in public; comparisons name the other side's version and check date.
 
 ## How a decision is made and recorded
 

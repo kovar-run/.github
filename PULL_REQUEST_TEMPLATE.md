@@ -14,6 +14,10 @@
 
 <!-- The result of `./check`, and anything you tried by hand -->
 
+## Speed
+
+<!-- What was measured before and after, or why nothing can have changed. See .docs/policies/performance-policy.md -->
+
 ## Checklist
 
 - [ ] Targets `dev`, not `main`
