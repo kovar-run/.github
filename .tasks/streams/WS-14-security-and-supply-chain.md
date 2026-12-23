@@ -9,7 +9,7 @@
 
 | Package | Stage · release | Milestone | Work | State |
 |---|---|---|---|---|
-| WP-14.1 | 1 · Gate 0 | M1 Executable language foundation | threat model; SECURITY.md and disclosure policy | done |
+| WP-14.1 | 1 · Gate 0 | M1 Executable language foundation | threat model; SECURITY.md and disclosure policy | done (2026-12-23) |
 | WP-14.2 | 2 · 0.1 | M1 Executable language foundation | parser fuzzing; no network in `check` | todo |
 | WP-14.4 | 4 · 0.3 | M2 Safe native language | lockfile digests; reproducible builds; no build scripts or install hooks | todo |
 | WP-14.6 | 6 · 0.5 Beta | M3 Concurrent infrastructure language | offline-root key ceremony; signed toolchain; TUF roles; SBOM; hardened binaries (L-69); package signing (L-15) | todo |
