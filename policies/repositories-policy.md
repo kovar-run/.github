@@ -2,7 +2,7 @@
 
 Which code goes into which repository, and how the repositories use each other's code. Avaye decided on 23 December 2026 that code is written in the repository that owns it and not all in `kovar`, and that the repositories share it as packages, for now through GitHub Packages.
 
-The map is [`repositories.toml`](https://github.com/kovar-run/.github/blob/dev/flow/repositories.toml), in every repository as `.dev/flow/repositories.toml`. `./check` reads it: a new folder that is not in the map, Kovar source outside its places and an `@kovar/` package outside `batteries` and `frameworks` fail.
+The map is [`repositories.toml`](https://github.com/kovar-run/.github/blob/dev/flow/repositories.toml), in every repository as `.dev/flow/repositories.toml`. `./check` reads it: a new folder that is not in the map, Kovar source outside its places and an `@kovar/` package outside `batteries` and `frameworks` fail. The map also says which repositories each one needs. `python3 .dev/flow/readme.py` writes that list into the README, and `./check` compares it.
 
 ## Where code goes
 

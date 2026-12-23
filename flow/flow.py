@@ -22,6 +22,7 @@ from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packages  # noqa: E402
+import readme  # noqa: E402
 
 ORG_URL = re.compile(r"https://github\.com/kovar-run/([\w.-]+)/(?:blob|tree)/(?:dev|main)(?:/([^#?]*))?(?:\?[^#]*)?(?:#(.*))?$")
 REQUIRED = [
@@ -317,6 +318,15 @@ def check_pins(repo, _org):
     return packages.problems_in(repo.root, owners)
 
 
+def check_readme(repo, _org):
+    """The README lists the repositories, and those that this one needs."""
+    known = repositories()
+    if repo.name not in known:
+        return []  # `places` reports it
+    return [f"{page}: the list of repositories is out of date; run python3 .dev/flow/readme.py"
+            for page in readme.out_of_date(repo.root, repo.name, known)]
+
+
 def fetch_packages(repo):
     """Bring the pinned packages of other repositories."""
     try:
@@ -328,7 +338,7 @@ def fetch_packages(repo):
 
 SHARED = {
     "files": check_files, "links": check_links, "fences": check_fences,
-    "layout": check_layout, "places": check_places, "pins": check_pins,
+    "layout": check_layout, "places": check_places, "pins": check_pins, "readme": check_readme,
     "data": check_data, "tasks": check_tasks, "secrets": check_secrets, "shared": check_shared,
 }
 
