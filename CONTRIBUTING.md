@@ -16,7 +16,8 @@ Kovar is being built in stages, and stage 1 (the executable specification) start
 - **The spec wins.** When a book and the spec disagree, the spec in [`kovar-run/spec`](https://github.com/kovar-run/spec) is normative. Report the difference as a gap.
 - **Decisions have ids.** Language decisions are `KD-nn`, frameworks `FD-nn`, brand `BR-nn`, gaps `GP-nn`, laws `L-nn`. Never reuse an id; take the next free one from the register you change.
 - **Evidence before claims.** Public claims follow the claims policy (brand book part 3.3, GOVERNANCE §3): no unmeasured numbers.
+- **Conduct.** The [code of conduct](https://github.com/kovar-run/.github/blob/dev/CODE_OF_CONDUCT.md) applies everywhere.
 
 ## How a language change lands
 
-A rule change, its conformance fixture, its TLA+ or Lean model and (later) its implementation are reviewed together. Because they live in different repositories, open the spec PR first and link the matching PRs in `conformance`, `verification` and `kovar`.
+A language change is a request for comments; [GOVERNANCE.md](https://github.com/kovar-run/.github/blob/dev/GOVERNANCE.md) has the steps. A rule change, its conformance fixture, its TLA+ or Lean model and (later) its implementation are reviewed together. Because they live in different repositories, open the spec PR first and link the matching PRs in `conformance`, `verification` and `kovar`.

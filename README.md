@@ -1,6 +1,6 @@
 # kovar-run/.github
 
-Organisation profile (`profile/README.md`), default community files, issue and pull request templates, and the canonical policies (`policies/`). See `ORG-SETTINGS.md` for the organisation's profile settings.
+Organisation profile (`profile/README.md`), default community files, issue and pull request templates, the canonical policies (`policies/`), the shared check command (`flow/`), [how the project is run](GOVERNANCE.md), the [code of conduct](CODE_OF_CONDUCT.md) and the [threat model](security/threat-model.md). See `ORG-SETTINGS.md` for the organisation's profile settings.
 
 `INVENTORY.md` lists every file of the original Kovar project folder and the repository path it went to (all files found).
 

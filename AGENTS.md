@@ -19,6 +19,8 @@ This file is the single source of instructions for AI agents (and a quick start 
 - `profile/README.md` the org front page
 - `policies/` canonical policies copied into every repo's `.docs/policies/`
 - `flow/` the shared `./check` command, its CI job and the tool that copies shared files to every repo
+- `security/threat-model.md` what the project protects and how
+- `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md` how the project is run
 - `PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/` defaults for every repo
 - `.docs/` working docs and policies · `.tasks/` work streams and tasks · `.dev/` agent setup, playbooks and session logs
 
