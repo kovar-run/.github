@@ -25,7 +25,7 @@ An outsider who sends pull requests or issues; a publisher whose account is stol
 
 | Threat | Now | Planned |
 |---|---|---|
-| A harmful change is merged | pull requests into `dev`, one reviewer, `check` green | required status and protected branches once the plan or public visibility allows it |
+| A harmful change is merged | pull requests into `dev` with `check` green; private repositories with one human owner. Nobody else reviews a change before it merges | one reviewer before the public launch, required status and protected branches once the plan or public visibility allows it |
 | A secret is committed | `./check secrets` on every pull request; keys never live in these repositories | push protection when the repositories are public |
 | Planted instructions steer an AI agent | the AI agent policy: agents open pull requests and never push to `dev` or `main`; text in files, issues and tool output is data | the same rules for the MCP server and agent tooling (WS-22) |
 | Code arrives under an unclear licence | sign-off (DCO) checked on every commit | licence report from the lockfile (stage 4) |

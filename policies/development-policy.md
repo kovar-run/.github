@@ -14,7 +14,8 @@
 ## Pull requests
 
 - Target `dev`. Fill in the template: what, why, ids touched, how it was checked.
-- At least one review from a maintainer; design changes also need the spec owner.
+- While the repositories are private, the author merges their own pull request into `dev` as soon as `check` is green on its last commit and the pull requests it depends on are in (Avaye, 23 December 2026). This includes AI agents. A comment from Avaye on a pull request is settled first.
+- Before the public launch this becomes at least one review from a maintainer, with the spec owner for design changes. A release pull request into `main` needs Avaye's approval now.
 - Keep pull requests small (one task). Large mechanical moves go in their own pull request.
 
 ## Quality gates
