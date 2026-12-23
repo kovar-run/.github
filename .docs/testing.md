@@ -11,10 +11,10 @@ It needs Python 3.11 or newer and git. The rules for all repositories are in the
 
 | Step | Where | What it proves |
 |---|---|---|
-| `flow` | `flow/tests/` | the shared checks find each kind of mistake and accept correct files; the sync tool copies, detects edits and respects `own_workflow` |
+| `flow` | `flow/tests/` | the shared checks find each kind of mistake and accept correct files; the sync tool copies, detects edits and respects `own_workflow`; packages have one form and come back only with their digest; files in the wrong repository are found |
 | `sync` | `flow/sync.py --check .` | the copies in this repository match the canonical files |
 
-The shared checks cover links and anchors, code blocks, the layout in `AGENTS.md`, JSON and TOML syntax, task states, secrets and the files copied from [`.github`](https://github.com/kovar-run/.github). `./check --org ..` also follows links into the other repositories when their clones sit beside this one.
+The shared checks cover links and anchors, code blocks, the layout in `AGENTS.md`, that files are in the repository that owns them, pinned packages, JSON and TOML syntax, task states, secrets and the files copied from [`.github`](https://github.com/kovar-run/.github). `./check --org ..` also follows links into the other repositories when their clones sit beside this one.
 
 ## Add a test
 

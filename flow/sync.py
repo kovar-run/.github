@@ -9,12 +9,14 @@ It writes the files and `.dev/flow/shared.sha256`, and never commits.
 
 import argparse
 import hashlib
+import json
 import sys
 import tomllib
 from pathlib import Path
 
 HOME = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/check.yml"
+PUBLISH = ".github/workflows/packages.yml"
 
 
 def shared_files():
@@ -22,6 +24,8 @@ def shared_files():
     files = {
         "check": HOME / "flow/check",
         ".dev/flow/flow.py": HOME / "flow/flow.py",
+        ".dev/flow/packages.py": HOME / "flow/packages.py",
+        ".dev/flow/repositories.toml": HOME / "flow/repositories.toml",
         WORKFLOW: HOME / "flow/check.yml",
         "CONTRIBUTING.md": HOME / "CONTRIBUTING.md",
         "SECURITY.md": HOME / "SECURITY.md",
@@ -44,14 +48,27 @@ def files_for(repo):
     return files
 
 
-def manifest(files):
-    return "".join(f"{hashlib.sha256(source.read_bytes()).hexdigest()}  {path}\n" for path, source in sorted(files.items()))
+def contents_for(repo):
+    """What each shared file of one repository has to hold."""
+    contents = {path: source.read_bytes() for path, source in files_for(repo).items()}
+    settings = repo / ".dev/packages.toml"
+    published = tomllib.loads(settings.read_text("utf-8")).get("publish", []) if settings.is_file() else []
+    # A package that is made from a build has its own workflow.
+    if patterns := [pattern for package in published if not package.get("built") for pattern in package["files"]]:
+        # In a path filter `*` stops at `/`, and in `files` it does not.
+        paths = [".dev/packages.toml", *(pattern.replace("*", "**") for pattern in patterns)]
+        contents[PUBLISH] = (HOME / "flow/packages.yml").read_text("utf-8").replace("PATHS", json.dumps(paths)).encode()
+    return contents
+
+
+def manifest(contents):
+    return "".join(f"{hashlib.sha256(data).hexdigest()}  {path}\n" for path, data in sorted(contents.items()))
 
 
 def behind(repo):
     """The shared files that are missing or different in `repo`."""
-    files = files_for(repo)
-    stale = [path for path, source in files.items() if not (repo / path).is_file() or (repo / path).read_bytes() != source.read_bytes()]
+    files = contents_for(repo)
+    stale = [path for path, data in files.items() if not (repo / path).is_file() or (repo / path).read_bytes() != data]
     listed = repo / ".dev/flow/shared.sha256"
     if not listed.is_file() or listed.read_text("utf-8") != manifest(files):
         stale.append(".dev/flow/shared.sha256")
@@ -59,13 +76,14 @@ def behind(repo):
 
 
 def copy(repo):
-    files = files_for(repo)
-    for path, source in files.items():
-        target = repo / path
+    files, sources = contents_for(repo), files_for(repo)
+    for path, data in files.items():
+        target, source = repo / path, sources.get(path)
         if target.resolve() != source:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(source.read_bytes())
-            target.chmod(source.stat().st_mode)
+            target.write_bytes(data)
+            if source:
+                target.chmod(source.stat().st_mode)
     (repo / ".dev/flow/shared.sha256").write_text(manifest(files), "utf-8")
     settings = repo / ".dev/flow.toml"
     if not settings.is_file():

@@ -1,0 +1,202 @@
+# Which repository holds what. `./check` stops a file in a place that is not listed here.
+# The rules in words are in policies/repositories-policy.md. Shared file: change it in
+# kovar-run/.github `flow/`, then run `flow/sync.py`.
+#
+# holds      the folders of the repository, and what belongs in each
+# kovar      where Kovar source may stand; the default is nowhere
+# packages   what it gives to other repositories through GitHub Packages
+# battery    it may hold packages named `@kovar/…`
+# leaving    a folder that is on its way to its owner: nothing stops there, and it is
+#            deleted here in the same task that adds it there
+
+[kovar]
+about = "both compilers, the runtime, everything behind the `kovar` command, and the build plan"
+packages = ["toolchain-x86-64-linux"]
+kovar = ["kovarc/*", "runtime/*", "bootstrap/*", "compiler/fixtures/*", "compiler/*/tests/*", "tools/*/examples/*", "tools/*/tests/*", "fuzz/*"]
+
+[kovar.holds]
+"compiler/" = "`kovarc-rs`, one crate per component, and fixtures for what is private to it"
+"kovarc/" = "the compiler in Kovar"
+"bootstrap/" = "how one compiler builds the other"
+"runtime/" = "start code, scheduler, isolation domains, reactor, system calls"
+"tools/" = "the crates behind the `kovar` command, and the examples of its guide"
+"fuzz/" = "the fuzzer of the compilers"
+"ci/" = "what CI needs beside `cargo test`: limits and scripts, not programs"
+"plan/" = "the build plan of all repositories"
+
+[kovar.leaving]
+"library/" = "std"
+"ci/speed/" = "benchmarks"
+
+[std]
+about = "the standard library: its design and its source"
+packages = ["std"]
+kovar = ["src/*", "tests/*"]
+
+[std.holds]
+"docs/" = "the design of each module"
+"src/" = "the source, one folder per `std.*` module"
+"tests/" = "tests of the modules"
+
+[spec]
+about = "the normative text, the grammar, the tables and the reference parser"
+packages = ["spec-tools"]
+
+[spec.holds]
+"spec/" = "the normative text"
+"grammar/" = "the grammar"
+"data/" = "tables that other files are made from: diagnostics, laws, standards"
+"schemas/" = "schemas of the file formats"
+"tools/" = "the reference parser and the tools of this repository"
+"history/" = "earlier versions, untouched"
+
+[conformance]
+about = "tests that hold for every compiler, and the established suites for std and batteries"
+packages = ["conformance"]
+kovar = ["fixtures/*", "edge-cases/*", "laws/*", "diagnostics/*", "perf/*", "data/*", "network/*"]
+
+[conformance.holds]
+"fixtures/" = "programs with the result that every compiler gives"
+"edge-cases/" = "the edge cases of the books and the spec"
+"laws/" = "a suite for each law"
+"diagnostics/" = "messages word for word"
+"perf/" = "programs from which the optimizer must remove a check"
+"data/" = "cases for DATA.md"
+"network/" = "cases for NETWORK.md"
+"registry/" = "cases for the registry"
+"resolution/" = "cases for the choice of versions"
+"reference/" = "the pinned grammar and reference parser of the spec"
+"runner/" = "the programs that run all of these"
+
+[verification]
+about = "TLA+ models and Lean proofs"
+
+[verification.holds]
+"tla/" = "the models"
+"lean/" = "the proofs"
+"tools/" = "the programs that run them"
+"tests/" = "tests of those programs"
+
+[batteries]
+about = "every `@kovar/…` package that is not std and not a framework"
+battery = true
+kovar = ["packages/*", "providers/*", "kits/*", "conformance/*", "tests/*"]
+
+[batteries.holds]
+"packages/" = "one folder per package, with source, tests and documents"
+"providers/" = "packages that connect a battery to one product"
+"conformance/" = "suites that all providers of a battery pass"
+"kits/" = "sets of packages for one kind of program"
+"sets/" = "which versions were tested together"
+"docs/" = "the design of the batteries"
+"tests/" = "tests over all packages"
+
+[frameworks]
+about = "`@kovar/app`, `server`, `ui`, `webapp`, `mobile` and `desktop`"
+battery = true
+kovar = ["packages/*", "templates/*", "hosts/*", "conformance/*", "tests/*"]
+
+[frameworks.holds]
+"packages/" = "one folder per framework package"
+"hosts/" = "the native programs around a mobile or desktop app"
+"templates/" = "what `kovar new` starts from"
+"conformance/" = "the suite that every renderer passes"
+"sets/" = "which versions were tested together"
+"tests/" = "tests over all packages"
+
+[registry]
+about = "the package registry: server, index, mirror and web pages"
+kovar = ["server/*", "mirror/*", "web/*"]
+
+[registry.holds]
+"server/" = "the service"
+"index/" = "the format of the index"
+"mirror/" = "the mirror tool"
+"web/" = "its web pages"
+
+[benchmarks]
+about = "programs that are measured, in every language, and what was measured"
+packages = ["benchmark-programs"]
+kovar = ["suites/*", "compilers/*"]
+
+[benchmarks.holds]
+"suites/" = "the programs, in Kovar and in the languages it is compared with"
+"compilers/" = "the comparison of the two compilers"
+"harness/" = "the program that measures"
+"results/" = "what was measured, with the machine"
+
+[examples]
+about = "whole programs for people to read and run, from one page to reference applications"
+kovar = ["*"]
+
+[examples.holds]
+"basics/" = "programs of one page"
+"cli/" = "command line programs"
+"loan-calculator/" = "a program with a package"
+"api-server/" = "a server"
+"task-tracker/" = "an application with a database"
+"fullstack-board/" = "a web application"
+"field-notes/" = "a phone application"
+"notes-desktop/" = "a desktop application"
+"workloads/" = "the reference workloads and their evidence"
+"tests/" = "the tests that run all of them"
+
+[editors]
+about = "everything that an editor needs, except the language server"
+kovar = ["tree-sitter-kovar/*", "vscode/*", "zed/*", "neovim/*", "jetbrains/*", "linguist/*", "themes/*"]
+
+[editors.holds]
+"tree-sitter-kovar/" = "the grammar for editors"
+"vscode/" = "the extension for VS Code"
+"jetbrains/" = "the plugin for the JetBrains editors"
+"neovim/" = "the plugin for Neovim"
+"zed/" = "the extension for Zed"
+"linguist/" = "the entry for GitHub"
+"themes/" = "the colour themes"
+
+[book]
+about = "Learn Kovar, the frameworks book and the reference, as pages and PDFs"
+packages = ["book-site"]
+kovar = ["learn-kovar/*", "learn-kovar-frameworks/*", "tests/*", "tools/*"]
+
+[book.holds]
+"learn-kovar/" = "the text of Learn Kovar"
+"learn-kovar-frameworks/" = "the text of the frameworks book"
+"assets/" = "styles, fonts and drawings"
+"site/" = "the pages, made by tools/"
+"pdf/" = "the PDFs, made by tools/"
+"tools/" = "the builder"
+"tests/" = "tests of the examples"
+
+[website]
+about = "kovar.run"
+kovar = ["src/*", "test/*", "public/*"]
+
+[website.holds]
+"src/" = "the pages, scripts and styles"
+"public/" = "files that are served as they are"
+"build/" = "the builder"
+"tools/" = "helpers"
+"test/" = "tests"
+
+[brand]
+about = "logo, colours, drawings and the brand book"
+packages = ["brand-assets"]
+
+[brand.holds]
+"book/" = "the brand book"
+"logo/" = "the logo in every form"
+"illustrations/" = "the drawings"
+"prototype/" = "the first draft of the website"
+"tools/" = "the programs that draw"
+"tests/" = "tests of the drawings"
+
+[".github"]
+about = "the front page of the organisation, the policies, and the shared files of all repositories"
+
+[".github".holds]
+"profile/" = "the front page"
+"policies/" = "the policies"
+"flow/" = "`./check`, the packages tool, this file, and what copies them"
+"security/" = "the threat model"
+"ISSUE_TEMPLATE/" = "forms for issues"
