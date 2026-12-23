@@ -76,6 +76,7 @@ about = "TLA+ models and Lean proofs"
 "tla/" = "the models"
 "lean/" = "the proofs"
 "tools/" = "the programs that run them"
+"reports/" = "the evidence reports of releases"
 "tests/" = "tests of those programs"
 
 [batteries]
