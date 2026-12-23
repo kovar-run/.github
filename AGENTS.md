@@ -21,7 +21,7 @@ How to do it: [performance policy](.docs/policies/performance-policy.md). A chan
 ## Read before you work
 
 1. This file.
-2. [`.tasks/board.md`](.tasks/board.md): what is being worked on now.
+2. [`.tasks/plan.md`](.tasks/plan.md): who leads this repository, what comes next and what can be done at the same time; and [`.tasks/board.md`](.tasks/board.md): what is being worked on now.
 3. [`.docs/policies/`](.docs/policies): branching and release, design, development, testing, performance, documentation, AI agents, tasks.
 4. [`.docs/testing.md`](.docs/testing.md) and [`.docs/documentation.md`](.docs/documentation.md): how this repository is tested and documented.
 5. [`.docs/README.md`](.docs/README.md): this repository's other working docs.
@@ -49,6 +49,7 @@ How to do it: [performance policy](.docs/policies/performance-policy.md). A chan
 ## Rules
 
 - Branch from **`dev`** (`<type>/<topic>`); pull requests target `dev`. Never push to `main`; `main` only receives fully done work through a release pull request.
+- Each repository has one lead agent. It may split its plan among up to three sub-agents, and it asks another repository's lead instead of changing that repository ([repository leads](.docs/policies/repository-leads.md)).
 - One task per branch; mark it in `.tasks/` (`in-progress (<agent>)`), and log your session in `.dev/sessions/`.
 - Conventional Commits, `Signed-off-by:` (DCO), `Co-Authored-By:` for the agent.
 - Do not invent design decisions. Propose them as Draft entries in the right register (KD, GP, FD, BR, EC) with the next free id, and mark assumptions **(guess)**.
