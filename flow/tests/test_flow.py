@@ -142,6 +142,18 @@ class FlowTest(unittest.TestCase):
         (repo.root / "CONTRIBUTING.md").write_text("mine", "utf-8")
         self.assertEqual(len(flow.check_shared(flow.Repo(repo.root), None)), 1)
 
+    def test_old_python_is_explained(self):
+        repo = self.repo({"README.md": "# Std\n"})
+        sync.copy(repo.root)
+        old = self.org / "bin/python3"
+        old.parent.mkdir()
+        old.write_text("#!/bin/sh\nexit 1\n", "utf-8")
+        old.chmod(0o755)
+        path = f"{old.parent}:{os.environ['PATH']}"
+        run = subprocess.run([repo.root / "check"], env={"PATH": path}, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("3.11", run.stderr)
+
     def test_own_workflow_is_left_alone(self):
         repo = self.repo({".dev/flow.toml": 'own_workflow = true\n', sync.WORKFLOW: "mine"})
         sync.copy(repo.root)

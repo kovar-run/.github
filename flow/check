@@ -1,3 +1,8 @@
 #!/bin/sh
 # The one check command of every kovar-run repository. Shared file: change it in kovar-run/.github flow/.
-cd "$(dirname "$0")" && exec python3 -I .dev/flow/flow.py "$@"
+cd "$(dirname "$0")" || exit
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    echo "./check needs Python 3.11 or newer as python3 (macOS ships an older one: brew install python)" >&2
+    exit 2
+fi
+exec python3 -I .dev/flow/flow.py "$@"
