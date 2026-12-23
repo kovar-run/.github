@@ -12,11 +12,13 @@
 
 ## How it was checked
 
-<!-- Commands run and their result; links checked; models run -->
+<!-- The result of `./check`, and anything you tried by hand -->
 
 ## Checklist
 
 - [ ] Targets `dev`, not `main`
 - [ ] Commits signed off (DCO) and follow Conventional Commits
+- [ ] `./check` passes
+- [ ] Tests and documentation changed with the behaviour, or nothing to change
 - [ ] `.tasks/` updated (state and log)
 - [ ] Registers and cross-references updated in the same change

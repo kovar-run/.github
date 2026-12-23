@@ -1,6 +1,13 @@
 # Contributing to Kovar
 
-Kovar is in its **design phase**: the specification, the books and the build plan come first, and no implementation code is accepted yet. Issues and pull requests that improve the design documents are welcome.
+Kovar is being built in stages, and stage 1 (the executable specification) started on 23 December 2026. A repository accepts implementation code from the stage that the [build plan](https://github.com/kovar-run/kovar/blob/dev/plan/05-stages.md) assigns to it; its `.tasks/board.md` shows what is open. Improvements to the documents and tests are welcome everywhere.
+
+## Before you open a pull request
+
+1. Branch from `dev`, one task per branch.
+2. Add or change the test and the documentation with your change. `.docs/testing.md` and `.docs/documentation.md` say how in each repository.
+3. Run `./check`. It is the command CI runs, and it needs only Python 3.11 or newer and git unless `.dev/setup.md` says more.
+4. Commit with `git commit -s` and a Conventional Commits subject, then open the pull request into `dev`.
 
 ## Ground rules
 
@@ -12,4 +19,4 @@ Kovar is in its **design phase**: the specification, the books and the build pla
 
 ## How a language change lands
 
-A rule change, its conformance fixture, its TLA+ or Lean model and (later) its implementation are reviewed together. While the repositories are split, open the spec PR first and link the matching PRs in `conformance`, `verification` and `kovar`.
+A rule change, its conformance fixture, its TLA+ or Lean model and (later) its implementation are reviewed together. Because they live in different repositories, open the spec PR first and link the matching PRs in `conformance`, `verification` and `kovar`.

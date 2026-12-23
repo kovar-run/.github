@@ -4,19 +4,21 @@ This file is the single source of instructions for AI agents (and a quick start 
 
 ## What this repository is
 
-`kovar-run/.github` holds the organisation profile, default community files and the canonical policies. Kovar is in its **design phase**: the spec and books come first, implementation follows the gates in the build plan (kovar-run/kovar `plan/`).
+`kovar-run/.github` holds the organisation profile, default community files and the canonical policies. Kovar is being built in stages (kovar-run/kovar `plan/05-stages.md`); stage 1 started on 23 December 2026. This repository's first packages are in stage 1.
 
 ## Read before you work
 
 1. This file.
 2. [`.tasks/board.md`](.tasks/board.md): what is being worked on now.
-3. [`.docs/policies/`](.docs/policies): branching and release, design, development, documentation, AI agents, tasks.
-4. [`.docs/README.md`](.docs/README.md): this repository's working docs.
+3. [`.docs/policies/`](.docs/policies): branching and release, design, development, testing, documentation, AI agents, tasks.
+4. [`.docs/testing.md`](.docs/testing.md) and [`.docs/documentation.md`](.docs/documentation.md): how this repository is tested and documented.
+5. [`.docs/README.md`](.docs/README.md): this repository's other working docs.
 
 ## Layout
 
 - `profile/README.md` the org front page
 - `policies/` canonical policies copied into every repo's `.docs/policies/`
+- `flow/` the shared `./check` command, its CI job and the tool that copies shared files to every repo
 - `PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/` defaults for every repo
 - `.docs/` working docs and policies · `.tasks/` work streams and tasks · `.dev/` agent setup, playbooks and session logs
 
@@ -27,7 +29,8 @@ This file is the single source of instructions for AI agents (and a quick start 
 
 ## Setup
 
-- Markdown only.
+- Markdown and Python (standard library only).
+- `./check` needs Python 3.11 or newer and git.
 
 ## Rules
 
@@ -40,6 +43,8 @@ This file is the single source of instructions for AI agents (and a quick start 
 
 ## Before you open a pull request
 
-After changing a policy here, copy it to every repo's `.docs/policies/` in the same week.
+Run `./check`; CI runs the same command. Change the tests and the documentation together with what they describe.
+
+After changing a policy or a file in `flow/`, run `python3 flow/sync.py .` here, and copy it to every other repo with the same tool in the same week (`flow/README.md`).
 
 Fill in the pull request template and link the task.
