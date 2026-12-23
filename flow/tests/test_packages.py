@@ -15,6 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import flow  # noqa: E402
 import packages  # noqa: E402
+import readme  # noqa: E402
 import sync  # noqa: E402
 
 STD = {
@@ -202,6 +203,18 @@ class PackagesTest(unittest.TestCase):
             self.assertTrue(entry["about"] and entry["holds"], name)
             for target in entry.get("leaving", {}).values():
                 self.assertIn(target, known)
+            self.assertEqual(set(entry.get("needs", {})) - set(known) - {name}, set())
+
+    def test_the_readme_lists_the_repositories(self):
+        root = self.repo("std", {**STD, "README.md": "# std\n\n## Licence\n\nMIT\n", ".dev/flow.toml": 'repo = "std"\n'})
+        self.assertEqual(len(flow.check_readme(flow.Repo(root), None)), 1)
+        self.assertEqual(readme.out_of_date(root, "std", readme.repositories(), write=True), ["README.md"])
+        self.assertEqual(flow.check_readme(flow.Repo(root), None), [])
+        text = (root / "README.md").read_text()
+        self.assertIn("`std` needs these:", text)
+        self.assertLess(text.index("kovar-run/website"), text.index("## Licence"))
+        (root / "README.md").write_text(text.replace("kovar-run/website", "kovar-run/web"))
+        self.assertEqual(len(flow.check_readme(flow.Repo(root), None)), 1)
 
     def test_sync_writes_the_workflow_of_a_publisher(self):
         std, kovar = self.repo("std", STD), self.repo("kovar", KOVAR)

@@ -2,6 +2,8 @@
 # The rules in words are in policies/repositories-policy.md. Shared file: change it in
 # kovar-run/.github `flow/`, then run `flow/sync.py`.
 #
+# about      what it is for, for the list in every README (readme.py)
+# needs      the other repositories it uses, and what for
 # holds      the folders of the repository, and what belongs in each
 # kovar      where Kovar source may stand; the default is nowhere
 # packages   what it gives to other repositories through GitHub Packages
@@ -13,6 +15,12 @@
 about = "both compilers, the runtime, everything behind the `kovar` command, and the build plan"
 packages = ["toolchain-x86-64-linux"]
 kovar = ["kovarc/*", "runtime/*", "bootstrap/*", "compiler/fixtures/*", "compiler/*/tests/*", "tools/*/examples/*", "tools/*/tests/*", "fuzz/*"]
+
+[kovar.needs]
+spec = "the rules that both compilers follow, and the grammar"
+conformance = "the tests that both compilers pass"
+std = "the standard library that every program uses"
+benchmarks = "the programs with which CI watches the speed"
 
 [kovar.holds]
 "compiler/" = "`kovarc-rs`, one crate per component, and fixtures for what is private to it"
@@ -32,6 +40,11 @@ kovar = ["kovarc/*", "runtime/*", "bootstrap/*", "compiler/fixtures/*", "compile
 about = "the standard library: its design and its source"
 packages = ["std"]
 kovar = ["src/*", "tests/*"]
+
+[std.needs]
+spec = "the grammar, and which standard each module follows"
+conformance = "the established test suites for the modules"
+kovar = "the compiler that builds it"
 
 [std.holds]
 "docs/" = "the design of each module"
@@ -56,6 +69,10 @@ about = "tests that hold for every compiler, and the established suites for std 
 packages = ["conformance"]
 kovar = ["fixtures/*", "edge-cases/*", "laws/*", "diagnostics/*", "perf/*", "data/*", "network/*"]
 
+[conformance.needs]
+spec = "the grammar, the reference parser and the rules that the tests are about"
+kovar = "the compilers that it tests"
+
 [conformance.holds]
 "fixtures/" = "programs with the result that every compiler gives"
 "edge-cases/" = "the edge cases of the books and the spec"
@@ -72,6 +89,10 @@ kovar = ["fixtures/*", "edge-cases/*", "laws/*", "diagnostics/*", "perf/*", "dat
 [verification]
 about = "TLA+ models and Lean proofs"
 
+[verification.needs]
+spec = "the laws and the design that the models check"
+conformance = "the test results in the evidence report of a release"
+
 [verification.holds]
 "tla/" = "the models"
 "lean/" = "the proofs"
@@ -84,6 +105,12 @@ about = "every `@kovar/…` package that is not std and not a framework"
 battery = true
 kovar = ["packages/*", "providers/*", "kits/*", "conformance/*", "tests/*"]
 
+[batteries.needs]
+spec = "the grammar, and the rules for packages and drivers"
+conformance = "the programs that run the suites of the packages"
+std = "the library that the packages are built on"
+kovar = "the compiler that builds them"
+
 [batteries.holds]
 "packages/" = "one folder per package, with source, tests and documents"
 "providers/" = "packages that connect a battery to one product"
@@ -94,9 +121,15 @@ kovar = ["packages/*", "providers/*", "kits/*", "conformance/*", "tests/*"]
 "tests/" = "tests over all packages"
 
 [frameworks]
-about = "`@kovar/app`, `server`, `ui`, `webapp`, `mobile` and `desktop`"
+about = "the application frameworks `@kovar/app`, `server`, `ui`, `webapp`, `mobile` and `desktop`"
 battery = true
 kovar = ["packages/*", "templates/*", "hosts/*", "conformance/*", "tests/*"]
+
+[frameworks.needs]
+batteries = "the packages that the frameworks are built on"
+std = "the library below them"
+kovar = "the compiler that builds them"
+book = "the design, in Learn Kovar Frameworks"
 
 [frameworks.holds]
 "packages/" = "one folder per framework package"
@@ -110,6 +143,12 @@ kovar = ["packages/*", "templates/*", "hosts/*", "conformance/*", "tests/*"]
 about = "the package registry: server, index, mirror and web pages"
 kovar = ["server/*", "mirror/*", "web/*"]
 
+[registry.needs]
+spec = "the protocol and the format of packages"
+conformance = "the cases that a registry passes"
+std = "the library that the server is built on"
+kovar = "the compiler that builds it"
+
 [registry.holds]
 "server/" = "the service"
 "index/" = "the format of the index"
@@ -121,6 +160,9 @@ about = "programs that are measured, in every language, and what was measured"
 packages = ["benchmark-programs"]
 kovar = ["suites/*", "compilers/*"]
 
+[benchmarks.needs]
+kovar = "the two compilers, and the programs that they build"
+
 [benchmarks.holds]
 "suites/" = "the programs, in Kovar and in the languages it is compared with"
 "compilers/" = "the comparison of the two compilers"
@@ -130,6 +172,10 @@ kovar = ["suites/*", "compilers/*"]
 [examples]
 about = "whole programs for people to read and run, from one page to reference applications"
 kovar = ["*"]
+
+[examples.needs]
+kovar = "the `kovar` command that builds and runs the programs"
+spec = "the grammar, to check programs that cannot run yet"
 
 [examples.holds]
 "basics/" = "programs of one page"
@@ -147,6 +193,11 @@ kovar = ["*"]
 about = "everything that an editor needs, except the language server"
 kovar = ["tree-sitter-kovar/*", "vscode/*", "zed/*", "neovim/*", "jetbrains/*", "linguist/*", "themes/*"]
 
+[editors.needs]
+conformance = "the programs that the grammar for editors must read"
+kovar = "the language server, `kovar lsp`"
+brand = "the colours of the Forge theme"
+
 [editors.holds]
 "tree-sitter-kovar/" = "the grammar for editors"
 "vscode/" = "the extension for VS Code"
@@ -161,6 +212,15 @@ about = "Learn Kovar, the frameworks book and the reference, as pages and PDFs"
 packages = ["book-site"]
 kovar = ["learn-kovar/*", "learn-kovar-frameworks/*", "tests/*", "tools/*"]
 
+[book.needs]
+spec = "the text of the Reference, and the grammar for the examples"
+std = "the chapters about std in the Reference"
+batteries = "the chapters about batteries in the Reference"
+verification = "the state of the models in the Spec Tracker"
+conformance = "the state of the tests in the Spec Tracker"
+kovar = "the compiler that runs the examples"
+brand = "the logo and the drawings"
+
 [book.holds]
 "learn-kovar/" = "the text of Learn Kovar"
 "learn-kovar-frameworks/" = "the text of the frameworks book"
@@ -171,8 +231,12 @@ kovar = ["learn-kovar/*", "learn-kovar-frameworks/*", "tests/*", "tools/*"]
 "tests/" = "tests of the examples"
 
 [website]
-about = "kovar.run"
+about = "the website kovar.run"
 kovar = ["src/*", "test/*", "public/*"]
+
+[website.needs]
+book = "the books as pages and PDFs"
+brand = "the logo, the colours and the drawings"
 
 [website.holds]
 "src/" = "the pages, scripts and styles"

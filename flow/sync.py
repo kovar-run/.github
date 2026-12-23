@@ -4,7 +4,7 @@
     python3 flow/sync.py ../std ../batteries     copy
     python3 flow/sync.py --check ../*/           report clones that are behind
 
-It writes the files and `.dev/flow/shared.sha256`, and never commits.
+It writes the files, `.dev/flow/shared.sha256` and the list of repositories in the README, and never commits.
 """
 
 import argparse
@@ -13,6 +13,9 @@ import json
 import sys
 import tomllib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import readme  # noqa: E402
 
 HOME = Path(__file__).resolve().parent.parent
 WORKFLOW = ".github/workflows/check.yml"
@@ -25,6 +28,7 @@ def shared_files():
         "check": HOME / "flow/check",
         ".dev/flow/flow.py": HOME / "flow/flow.py",
         ".dev/flow/packages.py": HOME / "flow/packages.py",
+        ".dev/flow/readme.py": HOME / "flow/readme.py",
         ".dev/flow/repositories.toml": HOME / "flow/repositories.toml",
         WORKFLOW: HOME / "flow/check.yml",
         "CONTRIBUTING.md": HOME / "CONTRIBUTING.md",
@@ -65,10 +69,16 @@ def manifest(contents):
     return "".join(f"{hashlib.sha256(data).hexdigest()}  {path}\n" for path, data in sorted(contents.items()))
 
 
+def name_of(repo):
+    settings = repo / ".dev/flow.toml"
+    return (tomllib.loads(settings.read_text("utf-8")) if settings.is_file() else {}).get("repo", repo.resolve().name)
+
+
 def behind(repo):
     """The shared files that are missing or different in `repo`."""
     files = contents_for(repo)
     stale = [path for path, data in files.items() if not (repo / path).is_file() or (repo / path).read_bytes() != data]
+    stale += readme.out_of_date(repo, name_of(repo), readme.repositories()) if name_of(repo) in readme.repositories() else []
     listed = repo / ".dev/flow/shared.sha256"
     if not listed.is_file() or listed.read_text("utf-8") != manifest(files):
         stale.append(".dev/flow/shared.sha256")
@@ -88,6 +98,8 @@ def copy(repo):
     settings = repo / ".dev/flow.toml"
     if not settings.is_file():
         settings.write_text(f'repo = "{repo.resolve().name}"\n', "utf-8")
+    if name_of(repo) in readme.repositories():
+        readme.out_of_date(repo, name_of(repo), readme.repositories(), write=True)
 
 
 def main(argv=None):
