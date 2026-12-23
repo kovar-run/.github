@@ -283,7 +283,7 @@ SHARED = {
 
 
 def check_commits(repo, base):
-    """Commits since `base` are signed off and follow Conventional Commits."""
+    """Commits since `base` are signed off, follow Conventional Commits and say what they do to speed."""
     log = subprocess.run(
         ["git", "log", "--no-merges", "--format=%h%x00%s%x00%(trailers:key=Signed-off-by,valueonly,separator=%x2C)%x01", f"{base}..HEAD"],
         cwd=repo.root, check=True, capture_output=True, text=True,
@@ -294,10 +294,25 @@ def check_commits(repo, base):
         problems += [f"{commit}: {problem}" for problem in check_subject(subject)]
         if not signed.strip():
             problems.append(f"{commit}: no Signed-off-by line (git commit -s)")
+    problems += check_speed(repo, base)
     title = os.environ.get("PR_TITLE")
     if title:
         problems += [f"pull request title: {problem}" for problem in check_subject(title)]
     return problems
+
+
+def check_speed(repo, base):
+    """A branch that changes code under `[speed] paths` says in a commit what was measured."""
+    patterns = repo.settings.get("speed", {}).get("paths", [])
+
+    def git(*arguments):
+        return subprocess.run(["git", *arguments], cwd=repo.root, check=True, capture_output=True, text=True).stdout
+
+    changed = git("diff", "--name-only", "-z", f"{base}...HEAD").split("\0")
+    fast = [path for path in changed if any(fnmatch.fnmatch(path, pattern) for pattern in patterns)]
+    if not fast or re.search(r"^Speed: \S", git("log", "--format=%B", f"{base}..HEAD"), re.M):
+        return []
+    return [f"{fast[0]} has to be fast, and no commit has a 'Speed: ' line with what was measured (.docs/policies/performance-policy.md)"]
 
 
 def check_subject(subject):
