@@ -20,4 +20,5 @@ What changes for all repositories on the day they become public. The website has
 
 - [ ] Publish `security.txt` on kovar.run with the same reporting address (WP-14.10).
 - [ ] Standard runners are free for public repositories. Then the checks of Linux and macOS can run on GitHub for every pull request again ([testing policy](policies/testing-policy.md#where-the-checks-run)).
+- [ ] Upload the packages that are `local` in `.dev/packages.toml` too: until then `./check` on GitHub cannot get them, only a machine with clones can.
 - [ ] Label small, described tasks `good first issue` (WP-21.3).

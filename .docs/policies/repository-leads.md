@@ -31,7 +31,15 @@ A lead uses sub-agents when parts of a package do not touch the same files. Othe
 
 A change of the language starts in `spec`, also when a compiler found the need for it.
 
-Only two kinds of change reach into other repositories: the shared files, which the lead of `.github` copies with `flow/sync.py`, and a fix that the owner asked for in the issue.
+Only three kinds of change reach into other repositories: the shared files, which the lead of `.github` copies with `flow/sync.py`; newer pins of packages, from the round below; and a fix that the owner asked for in the issue.
+
+## The round
+
+Every few hours, the lead of `.github` runs `python3 flow/round.py ..` beside clones of all repositories (Avaye asked for it on 24 December 2026). It lists old pins, old shared files and every open pull request.
+
+1. **A newer package is pinned** when `./check` passes with it. When it fails, the lead of the repository gets an issue with the output, and the old pin stays.
+2. **A pull request that is finished is merged** by its owner. One with a conflict, or without a change for a day, gets a question.
+3. **Nothing waits without a reason.** A pull request that waits for another one says so in its first lines.
 
 ## When leads disagree
 
