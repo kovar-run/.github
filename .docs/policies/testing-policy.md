@@ -60,7 +60,7 @@ Every minute on GitHub costs money in a private repository. So each system is te
 |---|---|---|
 | Linux on x86-64 | the machine of who merges, for agents their own session | before every merge, all of `./check` |
 | Linux on ARM | the same machine, in `qemu`; and the processor of the Mac | with `./check` of `kovar`, when `qemu-user-static` is installed |
-| macOS | a Mac of the project | after a day with changes |
+| macOS | a Mac of the project, in the background | within minutes after a merge that changed code, and whenever somebody asks |
 | Windows | GitHub Actions | every night after a day with changes, and by hand |
 
 ### Merge
@@ -87,8 +87,17 @@ python3 .dev/flow/merge.py 42                 # ./check --commits, then merge pu
 
 ### Other systems
 
-- A nightly run that fails, on Windows or on the Mac, opens an issue. The lead of the repository takes it before other work.
-- Who changes something that depends on the system (paths, line ends, processes, the processor) starts the Windows workflow by hand on the branch before the merge.
+- A run that fails on `dev`, on Windows or on the Mac, opens an issue. The lead of the repository takes it before other work.
+- Who changes something that depends on the system (paths, line ends, processes, the processor) starts the Windows workflow by hand on the branch before the merge, and asks for a run on the Mac.
+- **Ask for a run on the Mac** for any open pull request of `kovar` and `conformance`, as often as you need. The Mac looks every ten minutes, tests one commit after the other, and waits while it runs on its battery:
+
+  ```sh
+  commit=$(git rev-parse HEAD)          # pushed
+  gh api -X POST repos/kovar-run/kovar/statuses/$commit -f state=pending -f context=macos
+  gh api repos/kovar-run/kovar/commits/$commit/statuses --jq '.[0] | .state + ": " + .description'   # the answer, later
+  ```
+
+  The job is [`flow/mac.py`](https://github.com/kovar-run/.github/blob/dev/flow/mac.py) in `.github`.
 - Before a release into `main`, all systems pass on the commit that is released.
 
 ### Workflows on GitHub
