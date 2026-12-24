@@ -85,7 +85,7 @@ class FlowTest(unittest.TestCase):
         stream = "| Package | State |\n|---|---|\n| WP-08.4 | done (2026-12-23) |\n| WP-08.5 | finished |\n"
         repo = self.repo({
             ".tasks/streams/WS-08.md": stream,
-            ".tasks/board.md": "- [ ] WP-08.04 and WP-08.4a\n- [ ] WP-99.1\n",
+            ".tasks/board.md": "- [x] WP-08.04 and WP-08.4a\n- [ ] WP-99.1\n",
             ".tasks/plan.md": "1. WP-08.5\n2. WP-98.1\n",
             ".tasks/items/WP-08.4-lists.md": "State: in-progress (claude)\n",
             ".tasks/items/lists.md": "State: started\n",
@@ -94,6 +94,15 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(len(problems), 5, problems)
         self.assertTrue(any(p.startswith(".tasks/plan.md:2: WP-98.1") for p in problems))
         self.assertTrue(any("finished" in p for p in problems) and any("WP-99.1" in p for p in problems))
+
+    def test_the_board_agrees_with_the_streams(self):
+        rows = {"WP-08.4": "done (2026-12-23)", "WP-08.4a": "done (2026-12-23)", "WP-08.4b": "todo", "WP-08.5": "todo", "WP-08.5a": "done (2026-12-24)"}
+        repo = self.repo({
+            ".tasks/streams/WS-08.md": "".join(f"| {name} | {state} |\n" for name, state in rows.items()),
+            ".tasks/board.md": "- [x] WP-08.4: a\n- [ ] WP-08.4a: b\n- [x] WP-08.5: c, after WP-08.4\n- [x] WP-08.5a: d\n",
+        })
+        problems = flow.check_tasks(repo, None)
+        self.assertEqual([p.split(": ")[0] for p in problems], [".tasks/streams/WS-08.md:3", ".tasks/board.md:2", ".tasks/board.md:3"])
 
     def test_secrets(self):
         token = "ghp_" + "a1B2" * 9

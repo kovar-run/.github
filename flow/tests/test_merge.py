@@ -28,6 +28,8 @@ class MergeTest(unittest.TestCase):
         self.commit("result", "0", "chore: start")
         self.git("push", "-q", "origin", "dev")
         self.git("switch", "-q", "-c", "feat/a")
+        (self.root / ".tasks").mkdir()
+        (self.root / ".tasks/row").write_text("a")
         self.commit("a", "1", "feat: a\n\nWhat a does.\n\nSigned-off-by: T <t@example.com>")
         self.pull = {"state": "open", "draft": True, "title": "feat: a", "base": {"ref": "dev"}, "head": {"sha": self.head()}}
         self.calls = []
@@ -36,6 +38,7 @@ class MergeTest(unittest.TestCase):
         return subprocess.run(["git", *NAME, *arguments], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
 
     def commit(self, name, text, about):
+        (self.root / name).parent.mkdir(exist_ok=True)
         (self.root / name).write_text(text)
         self.git("add", "-A")
         self.git("commit", "-q", "-m", about)
@@ -93,6 +96,15 @@ class MergeTest(unittest.TestCase):
         stopped("bring them in first")
         self.pull["state"] = "closed"
         stopped("not open")
+
+    def test_a_feature_comes_with_its_task(self):
+        self.git("rm", "-q", "-r", ".tasks")
+        self.git("commit", "-q", "-m", "chore: no row")
+        self.pull["head"]["sha"] = self.head()
+        self.assertIn("belongs in the plan", self.merge()[1])
+        self.assertEqual(self.merged(), [])
+        self.pull["title"] = "fix: a"
+        self.assertEqual(self.merge()[0], 0)
 
     def test_dev_moves_during_the_check(self):
         self.commit("check", f"#!/bin/sh\ncd '{self.root.parent}/other' && git push -q origin dev\n", "test: a slow check")
