@@ -6,7 +6,7 @@ The rules for leads and their sub-agents are in the [repository leads policy](..
 
 ## In this order
 
-1. Follow the moves in `plan/10-repository-leads.md` of `kovar`, and delete the lines under `leaving` in the map when they are done.
+1. Watch the open pull requests of all repositories: conflicts between them, ids given out twice, and the ones without an owner. Settle who owns what when two leads overlap (`plan/10-repository-leads.md` of `kovar`).
 2. Keep the links between the repositories working: a new package or a new user of one needs read access, which only an owner can give.
 3. Copy shared files to all repositories in the week in which they change.
 4. WP-14.4 and WP-14.6 with their stages: reproducible builds, signing.

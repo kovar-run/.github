@@ -9,7 +9,7 @@ Stage 0 (design baseline) is complete for every repository. Below are this repos
 
 ## Under way
 
-- [x] Moves of code to its repository: the source of std and the programs of `ci/speed` are out of `kovar`. What still moves is in `plan/10-repository-leads.md` of `kovar`
+- [ ] Work by repository began on 24 December 2026. Order and owners: `plan/10-repository-leads.md` of `kovar`
 
 ## Next (stage 2 · Front end and interpreter)
 
