@@ -37,6 +37,7 @@ files = ["grammar/*", "tools/kovar_ref/*.py"]   # `*` also matches `/`
 # root = "src"                 # taken off the front of every path
 # local = true                 # never uploaded, from a clone only
 # build = "cargo build …"      # with `local`: run at the pinned commit, and `files` is what it makes
+# sources = ["compiler/*"]     # with `build`: a new version is made only when one of these changes
 # built = true                 # instead of `files`: a workflow publishes a folder with --folder
 ```
 

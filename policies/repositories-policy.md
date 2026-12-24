@@ -59,9 +59,10 @@ A test never reaches into `../kovar` or another clone by itself: what it finds t
 The commands, with `std` as the example:
 
 ```sh
-python3 .dev/flow/packages.py update std         # pin the newest published version
+python3 .dev/flow/packages.py update             # pin the newest merged version of every package it uses
+python3 .dev/flow/packages.py update std         # only this one
 python3 .dev/flow/packages.py link std ../std    # use your clone of std while you change both
-python3 .dev/flow/packages.py update std --from ../std   # pin the merged commit of your clone
+python3 .dev/flow/packages.py update std --from ../std   # from this clone; the default is the one beside the repository
 ```
 
 ## A change that needs two repositories

@@ -139,10 +139,20 @@ class PackagesTest(unittest.TestCase):
 
     def test_only_merged_commits_are_pinned(self):
         std, kovar = self.repo("std", STD), self.repo("kovar", KOVAR)
-        self.git(std, "commit", "--allow-empty", "-q", "-m", "mine")
-        code, output = self.run_tool(kovar, "update", "std", "--from", std)
-        self.assertEqual(code, 1)
-        self.assertIn("not in origin/dev", output)
+        (std / "src/fs/file.kov").write_text("mine")
+        self.git(std, "commit", "-aqm", "mine")
+        self.assertIn("pinned 0.3.0-dev.1", self.run_tool(kovar, "update", "std", "--from", std)[1])
+        self.assertEqual((kovar / ".packages/std/fs/file.kov").read_text(), "export struct File {}\n")
+
+    def test_update_takes_the_newest_commit_that_changed_a_package(self):
+        std, kovar = self.repo("std", STD), self.repo("kovar", KOVAR)
+        self.repo("std", {"notes.md": "not in the package"})
+        self.assertIn("pinned 0.3.0-dev.1", self.run_tool(kovar, "update")[1])
+        pins = (kovar / ".dev/packages.lock").read_text()
+        self.assertIn("is the newest", self.run_tool(kovar, "update")[1])
+        self.assertEqual((kovar / ".dev/packages.lock").read_text(), pins)
+        self.repo("std", {"src/fs/file.kov": "export struct File { id: Int }\n"})
+        self.assertIn("pinned 0.3.0-dev.3", self.run_tool(kovar, "update")[1])
 
     def test_other_bytes_are_refused(self):
         std, kovar = self.repo("std", STD), self.repo("kovar", KOVAR)
@@ -211,6 +221,11 @@ class PackagesTest(unittest.TestCase):
             self.run_tool(kovar, "update", "std", "--from", std)
             self.assertEqual((tool.read_text(), count.read_text()), ("two", "built\nbuilt\n"))
             self.assertEqual(flow.check_pins(flow.Repo(kovar), None), [])
+            sources = settings.replace("BUILD", command) + 'sources = ["source"]\n'
+            self.repo("std", {".dev/packages.toml": sources})
+            self.run_tool(kovar, "update", "std")
+            self.repo("std", {"other": "not a source"})
+            self.assertIn("is the newest", self.run_tool(kovar, "update", "std")[1])
 
     def test_pins(self):
         std, kovar = self.repo("std", STD), self.repo("kovar", KOVAR)
