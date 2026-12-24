@@ -61,6 +61,9 @@ def merge(root, number, dry=False):
     onto = run("git", "rev-parse", "FETCH_HEAD", root=root)
     if run("git", "merge-base", onto, head, root=root) != onto:
         raise Problem(f"`{base}` has commits that this branch does not have; bring them in first, so that the result is what gets checked")
+    changed = run("git", "diff", "--name-only", f"{onto}..{head}", root=root).splitlines()
+    if about["title"].startswith("feat") and not any(name.startswith(".tasks/") for name in changed):
+        raise Problem("a new feature belongs in the plan: add or change its row in .tasks/streams/ in this pull request (tasks policy)")
 
     print(f"checking {head[:12]}", flush=True)
     environment = {**os.environ, "PR_TITLE": about["title"]}

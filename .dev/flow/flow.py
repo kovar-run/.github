@@ -30,7 +30,7 @@ REQUIRED = [
     ".docs/testing.md", ".docs/documentation.md", ".tasks/board.md", ".dev/setup.md",
 ]
 STATE = re.compile(r"^(todo|(in-progress|review|done|blocked) \(.+\))$")
-PACKAGE = re.compile(r"\bWP-(\d+)\.(\d+)")
+PACKAGE = re.compile(r"\bWP-(\d+)\.(\d+)([a-z]?)")
 SUBJECT = re.compile(r"^(feat|fix|spec|book|docs|model|test|chore|release|hotfix|refactor|perf|ci|build|revert)(\([\w./-]+\))?!?: \S")
 SECRETS = {
     "private key": re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----"),
@@ -225,15 +225,25 @@ def check_data(repo, _org):
     return problems
 
 
+def named(package):
+    """WP-09.4b as numbers and a letter, however many zeros it is written with."""
+    return int(package[1]), int(package[2]), package[3]
+
+
+def finished(state):
+    return state.startswith("done")
+
+
 def check_tasks(repo, _org):
-    """Task states are valid, and the board and the plan name packages that the streams hold."""
-    problems, known = [], set()
+    """Task states are valid, and the board and the plan agree with the streams."""
+    problems, known, states = [], set(), {}
     for path in repo.files:
         if path.startswith(".tasks/streams/"):
             for line, text in enumerate(repo.text(path).splitlines(), 1):
                 cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", text)[1:-1]]
                 if cells and (package := PACKAGE.match(cells[0])):
                     known.add((int(package[1]), int(package[2])))
+                    states.setdefault(named(package), (cells[-1], f"{path}:{line}"))
                     if not STATE.match(cells[-1]):
                         problems.append(f"{path}:{line}: state '{cells[-1]}' is not one of the policy's states")
         elif path.startswith(".tasks/items/") and path.endswith(".md"):
@@ -242,8 +252,16 @@ def check_tasks(repo, _org):
             state = re.search(r"^State: *(.*)$", repo.text(path), re.M)
             if not state or not STATE.match(state[1].strip()):
                 problems.append(f"{path}: needs a 'State:' line with one of the policy's states")
+    for (stream, stage, letter), (state, place) in states.items():
+        if letter and not finished(state) and finished(states.get((stream, stage, ""), ("",))[0]):
+            problems.append(f"{place}: this row is not done, but its package is")
     for board in (path for path in (".tasks/board.md", ".tasks/plan.md") if path in repo.files):
         for line, text in enumerate(repo.text(board).splitlines(), 1):
+            box = re.match(r"\s*- \[([ xX])\] ", text)
+            package = PACKAGE.match(text, box.end()) if box and board.endswith("board.md") else None
+            state = states.get(named(package)) if package else None
+            if state and (box[1] != " ") != finished(state[0]):
+                problems.append(f"{board}:{line}: {package[0]} is {'open' if box[1] == ' ' else 'ticked'} here and '{state[0]}' in {state[1]}")
             for package in PACKAGE.finditer(text):
                 if (int(package[1]), int(package[2])) not in known:
                     problems.append(f"{board}:{line}: {package[0]} is in no file under .tasks/streams/")
