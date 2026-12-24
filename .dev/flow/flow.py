@@ -391,6 +391,20 @@ def check_subject(subject):
     return problems
 
 
+def only_ignored(repo, step, base):
+    """Whether the branch, with what is not committed yet, changes nothing but files that `ignore` of a step names."""
+    def git(*arguments):
+        return subprocess.run(["git", *arguments], cwd=repo.root, check=True, capture_output=True, text=True).stdout
+
+    if not step.get("ignore"):
+        return False
+    start = git("merge-base", base, "HEAD").strip()
+    # Without renames, so that a file which moved away counts too.
+    listed = git("diff", "--name-only", "--no-renames", "-z", start) + git("ls-files", "--others", "--exclude-standard", "-z")
+    changed = [path for path in listed.split("\0") if path]
+    return bool(changed) and all(any(fnmatch.fnmatch(path, pattern) for pattern in step["ignore"]) for path in changed)
+
+
 def run_step(repo, step):
     """Run one step of `.dev/flow.toml`; its output goes straight to the terminal."""
     for tool in step.get("needs", []):
@@ -431,6 +445,9 @@ def main(argv=None):
     failed = []
     for name, job in jobs:
         if options.names and name not in options.names and name not in ("commits", "fetch"):
+            continue
+        if options.commits and name in steps and name not in options.names and only_ignored(repo, steps[name], options.commits):
+            print(f"skip {name} (nothing that it tests has changed)", flush=True)
             continue
         start = time.monotonic()
         problems = job()
