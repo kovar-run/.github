@@ -10,8 +10,9 @@ The canonical files behind `./check` in every kovar-run repository. The rules ar
 | [`repositories.toml`](repositories.toml) | `.dev/flow/repositories.toml` | which repository holds what, and which others it needs |
 | [`readme.py`](readme.py) | `.dev/flow/readme.py` | writes the list of repositories in every README |
 | [`hard-rule.txt`](hard-rule.txt) | `.dev/flow/hard-rule.txt` and a section of `AGENTS.md` | faster than Rust, and never less safe; `./check rule` compares the section |
+| [`merge.py`](merge.py) | `.dev/flow/merge.py` | runs `./check` on a pull request and merges it, with a record in the commit |
 | [`packages.yml`](packages.yml) | `.github/workflows/packages.yml` | the CI job that publishes, only where `.dev/packages.toml` has `[[publish]]` with `files`; `sync.py` writes its paths |
-| [`check.yml`](check.yml) | `.github/workflows/check.yml` | the CI job, unless the repository sets `own_workflow = true` |
+| [`check.yml`](check.yml) | `.github/workflows/check.yml` | the CI job that is started by hand, unless the repository sets `own_workflow = true` |
 | [`sync.py`](sync.py) | not copied | copies these files, the policies, `CONTRIBUTING.md`, `SECURITY.md` and the pull request template |
 | [`tests/`](tests) | not copied | tests for both programs |
 
@@ -34,6 +35,8 @@ version = "0.3.0"              # the coming version; CI adds `-dev.<number>`
 about = "the grammar and the reference parser"
 files = ["grammar/*", "tools/kovar_ref/*.py"]   # `*` also matches `/`
 # root = "src"                 # taken off the front of every path
+# local = true                 # never uploaded, from a clone only
+# build = "cargo build …"      # with `local`: run at the pinned commit, and `files` is what it makes
 # built = true                 # instead of `files`: a workflow publishes a folder with --folder
 ```
 

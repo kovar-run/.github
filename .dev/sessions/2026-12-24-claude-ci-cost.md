@@ -7,3 +7,5 @@
 **Changed:** no runs on drafts; `ignore` for slow steps; the rules in the testing policy.
 
 **Next:** the workflows of the other repositories.
+
+**Later the same day**, after Avaye decided where each system is tested: Linux before every merge on the machine of who merges (`merge.py`), macOS on a Mac, Windows on GitHub at night. A package can be `local`, or built from its pinned commit, so that no repository needs read access for it.

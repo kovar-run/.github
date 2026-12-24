@@ -19,7 +19,7 @@ A lead uses sub-agents when parts of a package do not touch the same files. Othe
 2. **At most three at once** **(guess)**, and only one that builds a compiler on the same machine.
 3. **Shared files belong to the lead:** the plan, the board, registers, `Cargo.toml`, lock files, `AGENTS.md`, generated files.
 4. **A sub-agent returns a branch.** It does not merge, does not write to other repositories, does not take ids from a register and does not start agents of its own.
-5. **The lead reads the change before it merges it.** Small changes that belong together go into one pull request, because CI minutes are limited.
+5. **The lead reads the change before it merges it.** Small changes that belong together go into one pull request, because `./check` runs before each merge.
 
 ## When something is needed from another repository
 

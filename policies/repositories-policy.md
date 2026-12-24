@@ -33,6 +33,7 @@ Take the first line that fits.
 1. **A repository never holds the source of another one.** It uses a package, pinned by its SHA-256 digest.
 2. **The owner publishes, and the user pins.** `[[publish]]` and `[[use]]` in `.dev/packages.toml` say what; `.dev/packages.lock` holds the pins and is written only by the tool. After a merge into `dev`, CI of the owner publishes what changed as `<next version>-dev.<number of commits>`. A version never changes.
 3. **An update is a pull request in the repository that uses the package.** So a change in one repository never breaks another one's `dev`.
+   A package that only our own machines need is `local = true`: nothing is uploaded, and no repository needs read access for it. It comes from a clone beside the repository, pinned by commit and digest like every other one. That is the normal kind. Uploaded are only those that a workflow on GitHub uses.
 4. **`.packages/` is not committed.** `./check` fills it before the steps run. It takes a package from a clone beside the repository when that has the pinned commit, and from `ghcr.io` otherwise, so people and agents with clones need no token for packages.
 5. **Dependencies go one way:**
 
@@ -44,6 +45,16 @@ Take the first line that fits.
    ```
 
    The toolchain that tests a repository is an older, pinned one, so this is no circle.
+
+The kinds of package:
+
+| Kind | In `[[publish]]` | Examples |
+|---|---|---|
+| files, uploaded | `files` | `std`, `spec-tools`, `conformance` |
+| files, from a clone only | `files`, `local = true` | `spec-docs`, `std-docs`: the text that the books and the website are made from |
+| a program, built from the pinned commit | `build`, `files`, `local = true` | `toolchain`: the `kovar` command. It is built once for each commit and kept in `~/.cache/kovar/packages` |
+
+A test never reaches into `../kovar` or another clone by itself: what it finds there is whatever somebody left. It uses `.packages/`.
 
 The commands, with `std` as the example:
 

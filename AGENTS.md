@@ -58,7 +58,7 @@ How to do it: [performance policy](.docs/policies/performance-policy.md). A chan
 
 ## Before you open a pull request
 
-Run `./check`; CI runs the same command. Change the tests and the documentation together with what they describe.
+Run `./check`. `python3 .dev/flow/merge.py <number>` runs it again and merges. Change the tests and the documentation together with what they describe.
 
 After changing a policy or a file in `flow/`, run `python3 flow/sync.py .` here, and copy it to every other repo with the same tool in the same week (`flow/README.md`).
 

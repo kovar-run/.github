@@ -29,6 +29,7 @@ def shared_files():
         "check": HOME / "flow/check",
         ".dev/flow/flow.py": HOME / "flow/flow.py",
         ".dev/flow/packages.py": HOME / "flow/packages.py",
+        ".dev/flow/merge.py": HOME / "flow/merge.py",
         ".dev/flow/readme.py": HOME / "flow/readme.py",
         ".dev/flow/hard-rule.txt": HOME / "flow/hard-rule.txt",
         ".dev/flow/repositories.toml": HOME / "flow/repositories.toml",
@@ -60,7 +61,7 @@ def contents_for(repo):
     settings = repo / ".dev/packages.toml"
     published = tomllib.loads(settings.read_text("utf-8")).get("publish", []) if settings.is_file() else []
     # A package that is made from a build has its own workflow.
-    if patterns := [pattern for package in published if not package.get("built") for pattern in package["files"]]:
+    if patterns := [pattern for package in published if not package.get("built") and not package.get("local") for pattern in package["files"]]:
         # In a path filter `*` stops at `/`, and in `files` it does not.
         paths = [".dev/packages.toml", *(pattern.replace("*", "**") for pattern in patterns)]
         contents[PUBLISH] = (HOME / "flow/packages.yml").read_text("utf-8").replace("PATHS", json.dumps(paths)).encode()

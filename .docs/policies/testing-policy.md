@@ -1,13 +1,13 @@
 # Testing policy
 
-Every repository has **one check command**, and CI runs exactly that command:
+Every repository has **one check command**, and nothing is merged without it:
 
 ```sh
 ./check                       # everything: shared checks, then this repository's steps
 ./check --list                # what there is to run
 ./check links modules         # only the named checks
 ./check --org ..              # also follow links into sibling clones
-./check --commits origin/dev  # also check sign-offs and commit messages, as CI does
+./check --commits origin/dev  # also check sign-offs and commit messages, as before a merge
 ```
 
 It needs Python 3.11 or newer and git. A repository that needs more says so in `.dev/setup.md`.
@@ -30,7 +30,7 @@ run = "python3 -m unittest discover -s tests"
 needs = ["python3"]
 ```
 
-A missing tool fails the step. It is never skipped quietly. A slow step can also have `ignore`, see [CI](#ci).
+A missing tool fails the step. It is never skipped quietly. A slow step can also have `ignore`, see [Merge](#merge).
 
 ## What to test
 
@@ -52,16 +52,29 @@ A missing tool fails the step. It is never skipped quietly. A slow step can also
 | 0.3 (stage 4) | `kovar test` for std: unit, doc, law and snapshot tests; determinism checks |
 | 0.4 and later | `kovar test --explore` for concurrency; driver and provider suites for batteries; benchmarks with regression limits |
 
-## CI
+## Where the checks run
 
-Every minute in a private repository costs money, and a job is rounded up to a whole minute. Of the first $27, 84% went to `kovar`, more than half of it to Windows and ARM on every push. So:
+Every minute on GitHub costs money in a private repository. So each system is tested where that is free, and GitHub runs only what we have no machine for (decided by Avaye on 24 December 2026):
 
-- One job, `check`, on every pull request into `dev` or `main` that is **ready for review**. Nothing runs on a draft, and nothing runs on a push to `dev`, because the pull request already ran. A newer push cancels the older run.
-- **Work in a draft, and mark it ready once.** Open the pull request as a draft, push as often as you like, and run `./check --commits origin/dev` on your own machine. Mark it ready when that passes and you want to merge. If CI then fails, make it a draft again, find the cause on your own machine, and mark it ready with the fix.
-- **A skipped `check` is not a pass.** GitHub shows it on a draft. Merge only when `check` ran on the last commit and is green.
-- **Fewer and larger pull requests.** Notes, task states and session logs go with the code that they are about. Small changes that belong together are one pull request.
-- It uses the 1-core Linux runner, which costs a third of the 2-core one. A 2-core Linux runner is for a check that needs it. Windows costs almost twice as much as that, and macOS ten times.
-- **Other systems and long jobs run on a schedule:** Windows and ARM at most once a day and only after a change, macOS once a month, and all of them on a pull request into `main`. Fuzzing, full model checking and benchmarks do so too. A scheduled job that fails opens an issue, and the lead of the repository takes that issue before other work. Who changes something that depends on the system starts the workflow by hand on the branch before the merge.
+| System | Where | When |
+|---|---|---|
+| Linux on x86-64 | the machine of who merges, for agents their own session | before every merge, all of `./check` |
+| Linux on ARM | the same machine, in `qemu`; and the processor of the Mac | with `./check` of `kovar`, when `qemu-user-static` is installed |
+| macOS | a Mac of the project | after a day with changes |
+| Windows | GitHub Actions | every night after a day with changes, and by hand |
+
+### Merge
+
+```sh
+git fetch origin && git merge origin/dev      # or rebase a branch that only you use
+git push
+python3 .dev/flow/merge.py 42                 # ./check --commits, then merge pull request 42
+```
+
+- **`merge.py` is the only way to merge into `dev`.** It refuses a commit that is not pushed, a branch without the newest `dev`, and a failing `./check`. It merges exactly the commit that it checked.
+- **The record is in the commit.** The message on `dev` ends with `Checked: ./check on <commit> with dev <commit>, Linux x86_64`. A commit without that line was not checked.
+- Work in a draft pull request and push as often as you like: nothing runs on GitHub.
+- **Fewer and larger pull requests.** Notes, task states and session logs go with the code that they are about. `./check` of `kovar` takes many minutes, so several finished branches go in together.
 - **A slow step names what cannot change its result.** With `--commits`, `./check` leaves the step out when a branch changes nothing else, and says so:
 
   ```toml
@@ -71,6 +84,15 @@ Every minute in a private repository costs money, and a job is rounded up to a w
   ignore = [".tasks/*", ".dev/sessions/*"]   # file patterns; `*` also matches `/`
   ```
 
-- Actions are pinned to a commit. The job has read access only.
-- A repository that needs its own toolchain sets `own_workflow = true` in `.dev/flow.toml` and keeps its own `check.yml`. The job is still called `check` and still runs `./check`.
-- Branch protection is not available for private repositories on the free plan, so **the author checks that `check` is green before merging**. When protection is available, `check` becomes a required status.
+### Other systems
+
+- A nightly run that fails, on Windows or on the Mac, opens an issue. The lead of the repository takes it before other work.
+- Who changes something that depends on the system (paths, line ends, processes, the processor) starts the Windows workflow by hand on the branch before the merge.
+- Before a release into `main`, all systems pass on the commit that is released.
+
+### Workflows on GitHub
+
+- What still runs there: Windows, and `packages`, which publishes a package after a merge. That one needs a token that only GitHub has. It takes one minute on the cheapest runner, $0.002.
+- Every other workflow starts by hand only, for a machine that somebody does not have.
+- Actions are pinned to a commit. A job has read access only, unless it publishes a package or opens an issue.
+- Long jobs (fuzzing, full model checking, benchmarks) run by hand.
