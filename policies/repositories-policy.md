@@ -51,7 +51,7 @@ The kinds of package:
 | Kind | In `[[publish]]` | Examples |
 |---|---|---|
 | files, uploaded | `files` | `std`, `spec-tools`, `conformance` |
-| files, from a clone only | `files`, `local = true` | `spec-docs`, `std-docs`: the text that the books and the website are made from |
+| files, from a clone only | `files`, `local = true` | `spec-text`, `std-docs`: the text that the books and the website are made from |
 | a program, built from the pinned commit | `build`, `files`, `local = true` | `toolchain`: the `kovar` command. It is built once for each commit and kept in `~/.cache/kovar/packages` |
 
 A test never reaches into `../kovar` or another clone by itself: what it finds there is whatever somebody left. It uses `.packages/`.
