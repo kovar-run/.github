@@ -94,6 +94,25 @@ class MergeTest(unittest.TestCase):
         self.pull["state"] = "closed"
         stopped("not open")
 
+    def test_dev_moves_during_the_check(self):
+        self.commit("check", f"#!/bin/sh\ncd '{self.root.parent}/other' && git push -q origin dev\n", "test: a slow check")
+        self.pull["head"]["sha"] = self.head()
+        subprocess.run(["git", "clone", "-q", self.hub, self.root.parent / "other"], check=True, capture_output=True)
+
+        def other(name, text):
+            (self.root.parent / "other" / name).write_text(text)
+            for command in (["add", "-A"], ["commit", "-q", "-m", "x"]):
+                subprocess.run(["git", *NAME, *command], cwd=self.root.parent / "other", check=True)
+
+        other("b", "1")
+        self.assertIn("meanwhile, without a conflict", self.merge("--dry")[1])
+        self.git("merge", "-q", "origin/dev", "-m", "chore: merge dev")
+        self.pull["head"]["sha"] = self.head()
+        other("a", "other")
+        code, output = self.merge()
+        self.assertEqual((code, self.merged()), (1, []))
+        self.assertIn("these files conflict: a. Bring", output)
+
     def test_message_of_several_commits(self):
         text = merge.message(["feat: a\n\nSigned-off-by: T <t>", "fix: b"], "./check on 1")
         self.assertEqual(text, "* feat: a\n\nSigned-off-by: T <t>\n\n* fix: b\n\nChecked: ./check on 1")
