@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -188,9 +189,16 @@ class PackagesTest(unittest.TestCase):
             self.assertIn(part, problems)
 
     def test_places(self):
-        good = {".dev/flow.toml": 'repo = "kovar"\n', "kovarc/src/main.kov": "", "library/std/fs.kov": "", "compiler/fixtures/run/a.kov": "", "Cargo.toml": ""}
+        good = {".dev/flow.toml": 'repo = "kovar"\n', "kovarc/src/main.kov": "", "compiler/fixtures/run/a.kov": "", "Cargo.toml": ""}
         repo = self.repo("kovar", good)
         self.assertEqual(flow.check_places(flow.Repo(repo), None), [])
+        self.repo("kovar", {"library/std/fs.kov": ""})
+        self.assertEqual([p.split(": ")[0] for p in flow.check_places(flow.Repo(repo), None)], ["library/", "library/std/fs.kov"])
+        known = flow.repositories()
+        known["kovar"]["leaving"] = {"library/": "std"}
+        with mock.patch.object(flow, "repositories", return_value=known):
+            self.assertEqual(flow.check_places(flow.Repo(repo), None), [])
+        shutil.rmtree(repo / "library")
         self.repo("kovar", {"stdlib/fs.kov": "", "tools/http.kov": "", "tools/redis/kovar.toml": '[package]\nname = "@kovar/redis"\n'})
         problems = flow.check_places(flow.Repo(repo), None)
         self.assertEqual([p.split(": ")[0] for p in problems], ["stdlib/", "stdlib/fs.kov", "tools/http.kov", "tools/redis/kovar.toml"])

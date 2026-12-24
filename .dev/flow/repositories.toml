@@ -32,10 +32,6 @@ benchmarks = "the programs with which CI watches the speed"
 "ci/" = "what CI needs beside `cargo test`: limits and scripts, not programs"
 "plan/" = "the build plan of all repositories"
 
-[kovar.leaving]
-"library/" = "std"
-"ci/speed/" = "benchmarks"
-
 [std]
 about = "the standard library: its design and its source"
 packages = ["std"]
@@ -130,6 +126,7 @@ batteries = "the packages that the frameworks are built on"
 std = "the library below them"
 kovar = "the compiler that builds them"
 book = "the design, in Learn Kovar Frameworks"
+conformance = "the shared test suites for its packages"
 
 [frameworks.holds]
 "packages/" = "one folder per framework package"

@@ -9,7 +9,7 @@ Stage 0 (design baseline) is complete for every repository. Below are this repos
 
 ## Under way
 
-- [ ] Moves of code to its repository: std is done, `ci/speed` of `kovar` is open. State and next steps: [session log](../.dev/sessions/2026-12-23-claude-repository-leads.md)
+- [x] Moves of code to its repository: the source of std and the programs of `ci/speed` are out of `kovar`. What still moves is in `plan/10-repository-leads.md` of `kovar`
 
 ## Next (stage 2 · Front end and interpreter)
 
