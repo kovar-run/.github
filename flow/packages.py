@@ -3,8 +3,9 @@
 
     python3 .dev/flow/packages.py fetch                    get the pinned packages this repository uses
     python3 .dev/flow/packages.py fetch std                only this one
-    python3 .dev/flow/packages.py update std               pin the newest one that was published
-    python3 .dev/flow/packages.py update std --from ../std pin the commit of a clone
+    python3 .dev/flow/packages.py update                   pin the newest of every package it uses
+    python3 .dev/flow/packages.py update std               only this one
+    python3 .dev/flow/packages.py update std --from ../std from this clone; the default is the one beside this repository
     python3 .dev/flow/packages.py link std ../std          use the working tree of a clone, to change both together
     python3 .dev/flow/packages.py pack std out.kovpkg      write the archive of a package of this repository
     python3 .dev/flow/packages.py publish                  publish what changed (CI does this after a merge)
@@ -20,6 +21,7 @@ Needs Python 3.11 or newer and git; no packages.
 
 import argparse
 import base64
+import contextlib
 import fnmatch
 import hashlib
 import io
@@ -122,9 +124,12 @@ def blobs(root, objects):
 
 
 def source_digest(root, name, commit):
-    """The digest of what a `build` package is made from: every file of the commit, and the command."""
+    """The digest of what a `build` package is made from: its `sources`, or every file of the commit, and the command."""
     package = package_at(root, name, commit)
-    return digest_of(git(root, "ls-tree", "-r", "-z", commit) + json.dumps([package["build"], package["files"]]).encode())
+    entries = git(root, "ls-tree", "-r", "-z", commit).decode("utf-8").split("\0")
+    patterns = package.get("sources", ["*"])
+    entries = [entry for entry in entries if entry and any(fnmatch.fnmatchcase(entry.split("\t", 1)[1], pattern) for pattern in patterns)]
+    return digest_of(json.dumps([package["build"], package["files"], entries]).encode())
 
 
 def build(clone, name, pin):
@@ -377,16 +382,38 @@ def fetch(root, names=()):
         print(f"{name}: {pin['version']} is in {target.relative_to(root)}")
 
 
-def update(root, name, clone):
-    if name not in [use["name"] for use in settings(root).get("use", [])]:
-        raise Problem(f"add `[[use]]` with `name = \"{name}\"` to {SETTINGS} first")
+def newest(clone, name):
+    """The newest commit in origin/dev that changed the package: only that one is sure to be published."""
+    with contextlib.suppress(Problem):  # without a network, what was fetched before
+        git(clone, "fetch", "--quiet", "origin", "dev")
+    package = package_at(clone, name, "origin/dev")
+    if package.get("build"):
+        paths = [*package["sources"], SETTINGS] if "sources" in package else ["."]
+    else:
+        paths = [*package["files"], SETTINGS]
+    commit = git(clone, "log", "-1", "--format=%H", "origin/dev", "--", *paths).decode().strip()
+    return package_at(clone, name, commit), commit
+
+
+def beside(root, name):
+    """The clone that gives this package, if there is one beside this repository."""
+    owners = tomllib.loads((Path(__file__).resolve().parent / "repositories.toml").read_text("utf-8"))
+    owner = next((repo for repo, about in owners.items() if name in about.get("packages", [])), None)
+    clone = Path(os.environ.get("KOVAR_CLONES", root.parent)) / (owner or "")
+    return clone if owner and (clone / ".git").exists() else None
+
+
+def update(root, names, clone):
+    used = [use["name"] for use in settings(root).get("use", [])]
+    for name in names or used:
+        if name not in used:
+            raise Problem(f"add `[[use]]` with `name = \"{name}\"` to {SETTINGS} first")
+        update_one(root, name, clone or beside(root, name))
+
+
+def update_one(root, name, clone):
     if clone:
-        commit = git(clone, "rev-parse", "HEAD").decode().strip()
-        if not git(clone, "branch", "-r", "--contains", commit, "--list", "origin/dev"):
-            raise Problem(f"{clone} is at a commit that is not in origin/dev; merge it there first, or use `link` meanwhile")
-        package = next((entry for entry in settings(clone).get("publish", []) if entry["name"] == name), None)
-        if not package:
-            raise Problem(f"{clone} publishes no package `{name}`")
+        package, commit = newest(clone, name)
         pin = {
             "repository": settings_name(clone), "version": version_of(clone, package["version"], commit),
             "commit": commit, "digest": source_digest(clone, name, commit) if package.get("build") else digest_of(pack(clone, name, commit)),
@@ -395,9 +422,13 @@ def update(root, name, clone):
         pin |= {"built": True} if package.get("build") else {}
     else:
         pin = pin_of(Registry(name).manifest("dev"))
-    pins = lock(root) | {name: pin}
-    (root / LOCK).write_text(json.dumps(pins, indent=2, sort_keys=True) + "\n", "utf-8")
-    print(f"{name}: pinned {pin['version']}")
+    pins = lock(root)
+    if pins.get(name, {}).get("digest") == pin["digest"]:
+        print(f"{name}: {pins[name]['version']} is the newest")
+    else:
+        pins[name] = pin
+        (root / LOCK).write_text(json.dumps(pins, indent=2, sort_keys=True) + "\n", "utf-8")
+        print(f"{name}: pinned {pin['version']}")
     unlink(root / ".packages" / name)
     fetch(root, [name])
 
@@ -455,7 +486,7 @@ def main(argv=None):
         if command == "publish":
             commands.choices[command].add_argument("--folder", type=Path, help="the files of a package that is `built`")
     one = commands.add_parser("update")
-    one.add_argument("name")
+    one.add_argument("names", nargs="*")
     one.add_argument("--from", dest="clone", type=Path)
     one = commands.add_parser("link")
     one.add_argument("name")
@@ -471,7 +502,7 @@ def main(argv=None):
         elif options.command == "publish":
             publish(root, options.names, options.folder)
         elif options.command == "update":
-            update(root, options.name, options.clone)
+            update(root, options.names, options.clone)
         elif options.command == "link":
             link(root, options.name, options.clone)
         else:
