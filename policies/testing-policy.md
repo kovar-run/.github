@@ -92,9 +92,8 @@ python3 .dev/flow/merge.py 42                 # ./check --commits, then merge pu
 - **Ask for a run on the Mac** for any open pull request of `kovar` and `conformance`, as often as you need. The Mac looks every ten minutes, tests one commit after the other, and waits while it runs on its battery:
 
   ```sh
-  commit=$(git rev-parse HEAD)          # pushed
-  gh api -X POST repos/kovar-run/kovar/statuses/$commit -f state=pending -f context=macos
-  gh api repos/kovar-run/kovar/commits/$commit/statuses --jq '.[0] | .state + ": " + .description'   # the answer, later
+  gh api -X POST repos/kovar-run/kovar/issues/42/labels -f 'labels[]=macos'   # pull request 42, pushed
+  gh api repos/kovar-run/kovar/commits/$(git rev-parse HEAD)/statuses --jq '.[0] | .state + ": " + .description'   # the answer, later
   ```
 
   The job is [`flow/mac.py`](https://github.com/kovar-run/.github/blob/dev/flow/mac.py) in `.github`.

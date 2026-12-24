@@ -8,9 +8,9 @@
 Tested are the newest `dev`, when a file changed that the tests depend on, and every open pull
 request for which somebody asked (policies/testing-policy.md, "Other systems"):
 
-    gh api -X POST repos/kovar-run/kovar/statuses/<commit> -f state=pending -f context=macos
+    gh api -X POST repos/kovar-run/kovar/issues/<number>/labels -f 'labels[]=macos'
 
-The answer is the same status on the same commit: `success` or `failure`. When `dev` fails, an
+The label goes away when the run starts. The answer is the status `macos` of the commit. When `dev` fails, an
 issue opens in that repository, and it closes when `dev` passes again.
 There is never more than one run, it has a low priority, and it waits while the Mac runs on its
 battery. It works in its own clones, `~/dev/kovar/mac-tests`, and changes nothing else.
@@ -88,12 +88,6 @@ def matters(files, sources):
     return any(fnmatch(name, pattern) for name in files for pattern in sources)
 
 
-def asked(statuses):
-    """Whether the newest `macos` status of a commit asks for a run. GitHub lists the newest first."""
-    mine = [status for status in statuses if status["context"] == CONTEXT]
-    return bool(mine) and mine[0]["state"] == "pending"
-
-
 def on_battery():
     return "Battery Power" in run("pmset", "-g", "batt") if shutil.which("pmset") else False
 
@@ -109,17 +103,12 @@ def clone_of(name):
 
 
 def wanted(name, clone, state):
-    """The commits to test: first those that somebody asked for, then `dev`."""
+    """The commits to test, each with its pull request: first what somebody asked for, then `dev`."""
     dev = run("git", "rev-parse", "origin/dev", root=clone)
-    address = f"repos/{ORG}/{name}"
-    heads = {
-        entry["head"]["sha"]: f"pull request {entry['number']}"
-        for entry in api(f"{address}/pulls?state=open&per_page=100")
-        if (entry["head"]["repo"] or {}).get("full_name") == f"{ORG}/{name}"  # never code from a fork
-    }
     found = [
-        (commit, about, False) for commit, about in heads.items()
-        if commit != dev and asked(api(f"{address}/commits/{commit}/statuses?per_page=100"))
+        (entry["head"]["sha"], entry["number"]) for entry in api(f"repos/{ORG}/{name}/pulls?state=open&per_page=100")
+        if any(label["name"] == CONTEXT for label in entry["labels"])
+        and (entry["head"]["repo"] or {}).get("full_name") == f"{ORG}/{name}"  # never code from a fork
     ]
     last = state.get(name)
     if last != dev:
@@ -128,9 +117,7 @@ def wanted(name, clone, state):
         except Problem:
             files = None  # the last commit is gone
         if files is None or matters(files, TESTS[name]["sources"]):
-            return [*found, (dev, "dev", True)]
-    if asked(api(f"{address}/commits/{dev}/statuses?per_page=100")):
-        found.append((dev, "dev", True))
+            found.append((dev, None))
     return found
 
 
@@ -168,9 +155,8 @@ def test(name, clone, commit, log):
     return failed
 
 
-def report(name, commit, failed):
-    description = "; ".join(failed).replace("`", "")[:140] or "all tests pass"
-    api(f"repos/{ORG}/{name}/statuses/{commit}", "-X", "POST", "-f", f"state={'failure' if failed else 'success'}", "-f", f"context={CONTEXT}", "-f", f"description={description}")
+def report(name, commit, state, description):
+    api(f"repos/{ORG}/{name}/statuses/{commit}", "-X", "POST", "-f", f"state={state}", "-f", f"context={CONTEXT}", "-f", f"description={description.replace('`', '')[:140]}")
 
 
 def issue(name, commit, failed, log):
@@ -215,16 +201,19 @@ def look():
         state = json.loads(memory.read_text("utf-8")) if memory.exists() else {}
         for name in TESTS:
             clone = clone_of(name)
-            for commit, about, is_dev in wanted(name, clone, state):
+            for commit, number in wanted(name, clone, state):
                 for source in [*SOURCES, *TESTS]:
                     clone_of(source)
                 log = logs / f"{datetime.datetime.now():%Y%m%d-%H%M%S}-{name}-{commit[:12]}.log"
-                say(f"{name}: testing {about} at {commit[:12]}, {log.name}")
+                if number:  # taken off first, so that who asks again during the run gets another
+                    api(f"repos/{ORG}/{name}/issues/{number}/labels/{CONTEXT}", "-X", "DELETE")
+                report(name, commit, "pending", "the tests run")
+                say(f"{name}: testing {f'pull request {number}' if number else 'dev'} at {commit[:12]}, {log.name}")
                 with open(log, "w", encoding="utf-8") as output:
                     failed = test(name, clone, commit, output)
                 say(f"{name}: {'; '.join(failed) or 'all tests pass'}")
-                report(name, commit, failed)
-                if is_dev:
+                report(name, commit, "failure" if failed else "success", "; ".join(failed) or "all tests pass")
+                if not number:
                     issue(name, commit, failed, log)
                     state[name] = commit
                     memory.write_text(json.dumps(state, indent=2) + "\n", "utf-8")
