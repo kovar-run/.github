@@ -19,5 +19,5 @@ What changes for all repositories on the day they become public. The website has
 ## After
 
 - [ ] Publish `security.txt` on kovar.run with the same reporting address (WP-14.10).
-- [ ] Standard runners are free for public repositories. Move the macOS determinism run in kovar-run/kovar from weekly to every pull request.
+- [ ] Standard runners are free for public repositories. Then the checks of Linux and macOS can run on GitHub for every pull request again ([testing policy](policies/testing-policy.md#where-the-checks-run)).
 - [ ] Label small, described tasks `good first issue` (WP-21.3).

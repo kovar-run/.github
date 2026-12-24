@@ -20,7 +20,7 @@ kovar = ["kovarc/*", "runtime/*", "bootstrap/*", "compiler/fixtures/*", "compile
 spec = "the rules that both compilers follow, and the grammar"
 conformance = "the tests that both compilers pass"
 std = "the standard library that every program uses"
-benchmarks = "the programs with which CI watches the speed"
+benchmarks = "the programs whose speed `./check` watches"
 
 [kovar.holds]
 "compiler/" = "`kovarc-rs`, one crate per component, and fixtures for what is private to it"
@@ -49,7 +49,7 @@ kovar = "the compiler that builds it"
 
 [spec]
 about = "the normative text, the grammar, the tables and the reference parser"
-packages = ["spec-tools", "spec-docs"]
+packages = ["spec-tools", "spec-text"]
 
 [spec.holds]
 "spec/" = "the normative text"
@@ -62,7 +62,7 @@ packages = ["spec-tools", "spec-docs"]
 
 [conformance]
 about = "tests that hold for every compiler, and the established suites for std and batteries"
-packages = ["conformance", "conformance-docs"]
+packages = ["conformance", "conformance-coverage"]
 kovar = ["fixtures/*", "edge-cases/*", "laws/*", "diagnostics/*", "perf/*", "data/*", "network/*"]
 
 [conformance.needs]
@@ -83,7 +83,7 @@ kovar = "the compilers that it tests"
 
 [verification]
 about = "TLA+ models and Lean proofs"
-packages = ["verification-docs"]
+packages = ["verification-results"]
 
 [verification.needs]
 spec = "the laws and the design that the models check"
@@ -236,6 +236,10 @@ kovar = ["src/*", "test/*", "public/*"]
 [website.needs]
 book = "the books as pages and PDFs"
 brand = "the logo, the colours and the drawings"
+spec = "how many decisions, gaps and laws there are"
+verification = "how many models there are"
+std = "the list of the modules"
+batteries = "the list of the packages"
 
 [website.holds]
 "src/" = "the pages, scripts and styles"
