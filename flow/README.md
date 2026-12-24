@@ -12,6 +12,7 @@ The canonical files behind `./check` in every kovar-run repository. The rules ar
 | [`hard-rule.txt`](hard-rule.txt) | `.dev/flow/hard-rule.txt` and a section of `AGENTS.md` | faster than Rust, and never less safe; `./check rule` compares the section |
 | [`merge.py`](merge.py) | `.dev/flow/merge.py` | runs `./check` on a pull request and merges it, with a record in the commit |
 | [`round.py`](round.py) | nowhere: it runs here | lists old pins, old shared files and open pull requests of all repositories |
+| [`mac.py`](mac.py) | nowhere: it runs on a Mac of the project | tests `kovar` and `conformance` on macOS after a merge or when asked, reports as the commit status `macos` |
 | [`packages.yml`](packages.yml) | `.github/workflows/packages.yml` | the CI job that publishes, only where `.dev/packages.toml` has `[[publish]]` with `files`; `sync.py` writes its paths |
 | [`check.yml`](check.yml) | `.github/workflows/check.yml` | the CI job that is started by hand, unless the repository sets `own_workflow = true` |
 | [`sync.py`](sync.py) | not copied | copies these files, the policies, `CONTRIBUTING.md`, `SECURITY.md` and the pull request template |
