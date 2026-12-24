@@ -79,7 +79,6 @@ kovar = "the compilers that it tests"
 "network/" = "cases for NETWORK.md"
 "registry/" = "cases for the registry"
 "resolution/" = "cases for the choice of versions"
-"reference/" = "the pinned grammar and reference parser of the spec"
 "runner/" = "the programs that run all of these"
 
 [verification]
