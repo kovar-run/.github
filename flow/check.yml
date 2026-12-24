@@ -2,10 +2,8 @@
 # own toolchain sets `own_workflow = true` in .dev/flow.toml and keeps its own copy.
 name: check
 
+# Only by hand. ./check runs on the machine of who merges: python3 .dev/flow/merge.py <number>
 on:
-  pull_request:
-    branches: [dev, main]
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -19,8 +17,6 @@ concurrency:
 
 jobs:
   check:
-    # Minutes cost money. A draft is tested with ./check on the machine of its author.
-    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:

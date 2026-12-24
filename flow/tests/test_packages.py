@@ -177,6 +177,41 @@ class PackagesTest(unittest.TestCase):
         (kovar / "out/kovar").write_text("other program")
         self.assertIn("was built before", self.run_tool(kovar, "publish", "tool", "--folder", kovar / "out")[1])
 
+    def test_a_local_package_is_not_uploaded(self):
+        settings = '[[publish]]\nname = "std"\nversion = "0.3.0"\nfiles = ["docs/*"]\nlocal = true\n'
+        std, kovar = self.repo("std", {**STD, ".dev/packages.toml": settings, "docs/a.md": "# A\n"}), self.repo("kovar", KOVAR)
+        self.assertEqual(self.run_tool(std, "publish"), (0, ""))
+        self.assertEqual(self.shelf.tags, {})
+        sync.copy(std)
+        self.assertFalse((std / sync.PUBLISH).exists())
+        self.assertEqual(self.run_tool(kovar, "update", "std", "--from", std)[0], 0)
+        self.assertEqual((kovar / ".packages/std/docs/a.md").read_text(), "# A\n")
+        self.assertEqual(flow.check_pins(flow.Repo(kovar), None), [])
+        shutil.rmtree(kovar / ".packages")
+        std.rename(self.org / "elsewhere")
+        self.assertIn("comes from a clone only", self.run_tool(kovar, "fetch")[1])
+
+    def test_a_package_that_is_built_from_its_commit(self):
+        settings = '[[publish]]\nname = "std"\nversion = "0.3.0"\nfiles = ["out/tool"]\nlocal = true\nbuild = "BUILD"\n'
+        command = "mkdir -p out && cp source out/tool && chmod +x out/tool && echo built >> $COUNT && test -d $KOVAR_CLONES/std"
+        std = self.repo("std", {".dev/flow.toml": 'repo = "std"\n', ".dev/packages.toml": settings.replace("BUILD", command), "source": "one"})
+        kovar, count, tool = self.repo("kovar", KOVAR), self.org / "count", self.org / "kovar/.packages/std/tool"
+        with mock.patch.dict("os.environ", {"KOVAR_PACKAGE_CACHE": str(self.org / "cache"), "COUNT": str(count)}):
+            code, output = self.run_tool(kovar, "update", "std", "--from", std)
+            self.assertEqual(code, 0, output)
+            self.assertEqual(tool.read_text(), "one")
+            self.assertTrue(tool.stat().st_mode & 0o100)
+            self.assertFalse((std / "out").exists())
+            shutil.rmtree(kovar / ".packages")
+            (std / "source").write_text("not committed")
+            self.run_tool(kovar, "fetch")
+            self.assertEqual((tool.read_text(), count.read_text()), ("one", "built\n"))
+            self.assertIn("cannot be linked", self.run_tool(kovar, "link", "std", std)[1])
+            self.repo("std", {"source": "two"})
+            self.run_tool(kovar, "update", "std", "--from", std)
+            self.assertEqual((tool.read_text(), count.read_text()), ("two", "built\nbuilt\n"))
+            self.assertEqual(flow.check_pins(flow.Repo(kovar), None), [])
+
     def test_pins(self):
         std, kovar = self.repo("std", STD), self.repo("kovar", KOVAR)
         self.assertEqual(flow.check_pins(flow.Repo(std), None), [])
