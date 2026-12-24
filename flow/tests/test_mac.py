@@ -11,42 +11,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import mac  # noqa: E402
 
 
-def head(number, commit, repository="kovar-run/kovar"):
-    return {"number": number, "head": {"sha": commit, "repo": {"full_name": repository}}}
+def head(number, commit, *labels, repository="kovar-run/kovar"):
+    return {"number": number, "labels": [{"name": label} for label in labels], "head": {"sha": commit, "repo": {"full_name": repository}}}
 
 
 class WantedTest(unittest.TestCase):
-    def wanted(self, state, files=(), requests=(), pending=()):
-        def api(path, *arguments):
-            if "/pulls" in path:
-                return list(requests)
-            return [{"context": "macos", "state": "pending" if path.split("/")[4] in pending else "success"}]
-
+    def wanted(self, state, files=(), requests=()):
         def run(*command, root=None):
             return "new" if command[1] == "rev-parse" else "\n".join(files)
 
-        with mock.patch.object(mac, "api", api), mock.patch.object(mac, "run", run):
-            return [about for _, about, _ in mac.wanted("kovar", Path(), state)]
+        with mock.patch.object(mac, "api", lambda path: list(requests)), mock.patch.object(mac, "run", run):
+            return mac.wanted("kovar", Path(), state)
 
     def test_dev_after_a_change_that_matters(self):
-        self.assertEqual(self.wanted({}), ["dev"])
-        self.assertEqual(self.wanted({"kovar": "old"}, ["compiler/k10-driver/src/lib.rs"]), ["dev"])
+        self.assertEqual(self.wanted({}), [("new", None)])
+        self.assertEqual(self.wanted({"kovar": "old"}, ["compiler/k10-driver/src/lib.rs"]), [("new", None)])
         self.assertEqual(self.wanted({"kovar": "old"}, ["README.md", "plan/x.md"]), [])
         self.assertEqual(self.wanted({"kovar": "new"}), [])
 
     def test_what_somebody_asked_for_comes_first(self):
-        requests = [head(1, "a"), head(2, "b")]
-        self.assertEqual(self.wanted({}, requests=requests, pending=["b"]), ["pull request 2", "dev"])
-        self.assertEqual(self.wanted({"kovar": "new"}, pending=["new"]), ["dev"])
+        requests = [head(1, "a", "docs"), head(2, "b", "docs", "macos")]
+        self.assertEqual(self.wanted({}, requests=requests), [("b", 2), ("new", None)])
 
     def test_code_from_a_fork_never_runs(self):
-        self.assertEqual(self.wanted({"kovar": "new"}, requests=[head(1, "a", "other/kovar")], pending=["a"]), [])
-
-    def test_only_the_newest_status_asks(self):
-        done, ask = {"context": "macos", "state": "success"}, {"context": "macos", "state": "pending"}
-        self.assertTrue(mac.asked([{"context": "x", "state": "success"}, ask, done]))
-        self.assertFalse(mac.asked([done, ask]))
-        self.assertFalse(mac.asked([]))
+        self.assertEqual(self.wanted({"kovar": "new"}, requests=[head(1, "a", "macos", repository="other/kovar")]), [])
 
 
 class RunTest(unittest.TestCase):
