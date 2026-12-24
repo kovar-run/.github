@@ -69,6 +69,7 @@ def merge(root, number, dry=False):
     if run("git", "status", "--porcelain", root=root) or run("git", "rev-parse", "HEAD", root=root) != head:
         raise Problem("the files changed while ./check ran, so nothing was merged")
     record = f"./check on {head} with {base} {onto[:12]}, {platform.system()} {platform.machine()}"
+    record += moved(root, base, onto, head)
     if dry:
         print(f"would merge. Checked: {record}")
         return
@@ -78,6 +79,21 @@ def merge(root, number, dry=False):
     api(f"{pull}/merge", "-X", "PUT", "-f", "merge_method=squash", "-f", f"sha={head}",
         "-f", f"commit_title={about['title']} (#{number})", "-f", f"commit_message={message([c.strip() for c in commits], record)}")
     print(f"merged. Checked: {record}")
+
+
+def moved(root, base, onto, head):
+    """What to add to the record when others merged during the check. A conflict stops the merge."""
+    run("git", "fetch", "--quiet", "origin", base, root=root)
+    now = run("git", "rev-parse", "FETCH_HEAD", root=root)
+    if now == onto:
+        return ""
+    done = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", now, head], cwd=root, capture_output=True, text=True)
+    if done.returncode == 1:
+        files = ", ".join(done.stdout.split("\n\n")[0].splitlines()[1:])
+        raise Problem(f"./check passed, but `{base}` moved to {now[:12]} meanwhile, and these files conflict: {files}. Bring it in and check again")
+    if done.returncode:
+        raise Problem(f"git merge-tree: {done.stderr.strip()}")
+    return f"; {base} moved to {now[:12]} meanwhile, without a conflict"
 
 
 def ready(repository, number):

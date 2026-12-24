@@ -73,6 +73,7 @@ python3 .dev/flow/merge.py 42                 # ./check --commits, then merge pu
 
 - **`merge.py` is the only way to merge into `dev`.** It refuses a commit that is not pushed, a branch without the newest `dev`, and a failing `./check`. It merges exactly the commit that it checked.
 - **The record is in the commit.** The message on `dev` ends with `Checked: ./check on <commit> with dev <commit>, Linux x86_64`. A commit without that line was not checked.
+- **When others merge during a long check**, it goes on if no file conflicts, and the record says so. The next check tests both together. If a file conflicts, `merge.py` names it and merges nothing.
 - Work in a draft pull request and push as often as you like: nothing runs on GitHub.
 - **Fewer and larger pull requests.** Notes, task states and session logs go with the code that they are about. `./check` of `kovar` takes many minutes, so several finished branches go in together.
 - **A slow step names what cannot change its result.** With `--commits`, `./check` leaves the step out when a branch changes nothing else, and says so:

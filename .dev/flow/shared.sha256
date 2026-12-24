@@ -1,6 +1,6 @@
 9a8381da42c0e4165cb824a74cf8e33dd68d785f8320087d859ae012e64b2a0b  .dev/flow/flow.py
 07c1949db671db806b1c02795c81520a41f5a988d021f6b218ad0d529c3a93e2  .dev/flow/hard-rule.txt
-82d0cda9c5999dedeb14705f6a05cbd29f6c04cf13e50dbdf57ac91dc30b54f5  .dev/flow/merge.py
+e19f70f3022391ac05607c46603639bb064242b876f3d2d417ecc9182add74c4  .dev/flow/merge.py
 69255481a18f8ba60eeef6accccca5104f86574beb6c376ea1ba259bc2630386  .dev/flow/packages.py
 c81383222ce05128af88b18f0ad3ee7daaa73dc295fd691d686582ba07df402a  .dev/flow/readme.py
 4f3249b5312a756d200e963288d8e5827aef4d9b52fde8d6949a55c9389f610b  .dev/flow/repositories.toml
@@ -14,7 +14,7 @@ bd163a8aae539f9d09aa5943219e509b694e1c21d845045de59c9eebf0b060be  .docs/policies
 c3629e3362be969eb9c1a26114b43c9ddc816b5b5a2e330ca5cd4731b0d2dd2b  .docs/policies/repositories-policy.md
 4a5b49c7fc0c487bc7ebc1ea11bd0b7d0ec3a00e39d7c10f69b8479aca556489  .docs/policies/repository-leads.md
 87c3f9532dc8c1cce89391e67d8c3157d9e264fb9074adbda45a292688fb201a  .docs/policies/tasks-policy.md
-daae52557641a390aa25a1aac5cebed035a60776428467b0f236a4ee1f38dc6a  .docs/policies/testing-policy.md
+e8bcb6f8e23f681f2a07cb29a9c94e8e6eb5f82a08b1639044b69efd1171676d  .docs/policies/testing-policy.md
 7f02d804344301edbdadf808ee41acb2a459f94cacf6d20fbdd93ba247982293  .docs/policies/work-process.md
 51da21e1a1957d456ca3b700f95d1a9483ece2190b3b3b321d3eb5499a91b0bc  .github/workflows/check.yml
 e44dcf7edc448d92fb21a34369891b864342066ef300f5a584636777cb96372a  CONTRIBUTING.md
