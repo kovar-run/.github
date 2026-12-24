@@ -191,6 +191,7 @@ about = "everything that an editor needs, except the language server"
 kovar = ["tree-sitter-kovar/*", "vscode/*", "zed/*", "neovim/*", "jetbrains/*", "linguist/*", "themes/*"]
 
 [editors.needs]
+spec = "the reference parser, with which the grammars are compared"
 conformance = "the programs that the grammar for editors must read"
 kovar = "the language server, `kovar lsp`"
 brand = "the colours of the Forge theme"
