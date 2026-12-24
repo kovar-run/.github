@@ -6,7 +6,7 @@ Organisation profile (`profile/README.md`), default community files, issue and p
 
 ## Testing and documentation
 
-Run `./check` before you push; CI runs the same command. [`.docs/testing.md`](.docs/testing.md) says what is tested and how to add a test, and [`.docs/documentation.md`](.docs/documentation.md) says where each document lives and how to change it.
+Run `./check` before you push. `python3 .dev/flow/merge.py <number>` runs it again and merges. [`.docs/testing.md`](.docs/testing.md) says what is tested and how to add a test, and [`.docs/documentation.md`](.docs/documentation.md) says where each document lives and how to change it.
 
 <!-- repositories: written by .dev/flow/readme.py -->
 

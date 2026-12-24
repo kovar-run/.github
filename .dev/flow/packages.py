@@ -2,6 +2,7 @@
 """Code that one kovar-run repository gives to another, as packages in GitHub Packages.
 
     python3 .dev/flow/packages.py fetch                    get the pinned packages this repository uses
+    python3 .dev/flow/packages.py fetch std                only this one
     python3 .dev/flow/packages.py update std               pin the newest one that was published
     python3 .dev/flow/packages.py update std --from ../std pin the commit of a clone
     python3 .dev/flow/packages.py link std ../std          use the working tree of a clone, to change both together
@@ -11,6 +12,8 @@
 `.dev/packages.toml` says what the repository publishes and uses, and `.dev/packages.lock` pins
 what it uses. A package comes from a clone beside this one if that has the pinned commit, else
 from ghcr.io, and only with the pinned digest. It lands in `.packages/<name>/`, which git ignores.
+A `local` package is never uploaded: it comes from a clone only. One with `build` is made there
+from the pinned commit, once for each commit, and kept in ~/.cache/kovar/packages.
 Shared file: change it in kovar-run/.github `flow/`, then run `flow/sync.py`.
 Needs Python 3.11 or newer and git; no packages.
 """
@@ -27,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import tomllib
 import urllib.error
 import urllib.parse
@@ -83,12 +87,18 @@ def digest_of(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def pack(root, name, commit="HEAD"):
-    """The archive of a package as it is in a commit, never as it is on disk."""
+def package_at(root, name, commit):
+    """What a commit says about a package."""
     text = git(root, "show", f"{commit}:{SETTINGS}").decode("utf-8")
     package = next((entry for entry in tomllib.loads(text).get("publish", []) if entry["name"] == name), None)
     if not package:
         raise Problem(f"{root} at {commit} publishes no package `{name}`")
+    return package
+
+
+def pack(root, name, commit="HEAD"):
+    """The archive of a package as it is in a commit, never as it is on disk."""
+    package = package_at(root, name, commit)
     base = package.get("root", "").strip("/")
     names, objects = [], []
     for entry in git(root, "ls-tree", "-r", "-z", commit).decode("utf-8").split("\0"):
@@ -109,6 +119,46 @@ def blobs(root, objects):
         size = int(output.readline().split()[2])
         yield output.read(size)
         output.read(1)
+
+
+def source_digest(root, name, commit):
+    """The digest of what a `build` package is made from: every file of the commit, and the command."""
+    package = package_at(root, name, commit)
+    return digest_of(git(root, "ls-tree", "-r", "-z", commit) + json.dumps([package["build"], package["files"]]).encode())
+
+
+def build(clone, name, pin):
+    """The folder with a `build` package. Its source is a clone of the clone, so nothing changes where people work."""
+    store = Path(os.environ.get("KOVAR_PACKAGE_CACHE", Path.home() / ".cache/kovar/packages"))
+    done, source = store / name / pin["digest"], store / name / "source"
+    if done.is_dir():
+        return done
+    package = package_at(clone, name, pin["commit"])
+    print(f"{name}: building {pin['version']}, once for this commit", flush=True)
+    if not source.is_dir():
+        store.mkdir(parents=True, exist_ok=True)
+        git(clone, "clone", "--quiet", "--no-checkout", str(clone.resolve()), str(source.resolve()))
+    git(source, "fetch", "--quiet", str(clone.resolve()), pin["commit"])
+    git(source, "checkout", "--quiet", "--force", "--detach", pin["commit"])
+    # What the source needs itself is beside the clone, not beside the copy.
+    environment = {**os.environ, "KOVAR_CLONES": str(clone.resolve().parent)}
+    if subprocess.run(package["build"], shell=True, cwd=source, env=environment).returncode:
+        raise Problem(f"`{package['build']}` failed in {source}")
+    with tempfile.TemporaryDirectory(dir=store / name) as folder:
+        made = Path(folder) / "made"
+        made.mkdir()
+        for pattern in package["files"]:
+            found = [path for path in source.glob(pattern) if path.is_file()]
+            if not found:
+                raise Problem(f"{name}: the build made no `{pattern}`")
+            for path in found:
+                shutil.copy2(path, made / path.name)
+        try:
+            made.rename(done)
+        except OSError:
+            if not done.is_dir():  # else another run was faster
+                raise
+    return done
 
 
 def unpack(data, target):
@@ -221,7 +271,7 @@ def publish(root, names, folder=None):
         name = package["name"]
         if names and name not in names:
             continue
-        if package.get("built") and not folder:
+        if package.get("local") or package.get("built") and not folder:
             continue
         data = archive({p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}) if folder else pack(root, name)
         if len(data) == 2 * tarfile.BLOCKSIZE:
@@ -274,6 +324,14 @@ def from_clone(clone, name, pin):
     return data if digest_of(data) == pin["digest"] else None
 
 
+def source_is(clone, name, pin):
+    """Whether a clone has the source that is pinned."""
+    try:
+        return (clone / ".git").exists() and source_digest(clone, name, pin["commit"]) == pin["digest"]
+    except Problem:
+        return False
+
+
 def fetch(root, names=()):
     """Bring `.packages/` to what the lock says; nothing is loaded when it is there already."""
     pins, folder = lock(root), root / ".packages"
@@ -289,19 +347,29 @@ def fetch(root, names=()):
             continue
         if target.is_dir() and stamp.is_file() and stamp.read_text("utf-8") == pin["digest"]:
             continue
-        clone = root.parent / pin["repository"]
-        data = from_clone(clone, name, pin)
-        if data is None:
+        clone = Path(os.environ.get("KOVAR_CLONES", root.parent)) / pin["repository"]
+        if pin.get("built"):
+            made = build(clone, name, pin) if source_is(clone, name, pin) else None
+            data = None
+        else:
+            made, data = None, from_clone(clone, name, pin)
+        if data is None and made is None and pin.get("local"):
+            raise Problem(f"{name} {pin['version']} comes from a clone only: {clone} has to have commit {pin['commit'][:12]}; clone it, or `git fetch` there")
+        if data is None and made is None:
             try:
                 data = Registry(name).blob(pin["digest"])
             except Problem as problem:
                 raise Problem(f"{problem}\n     A clone in {clone} that has commit {pin['commit'][:12]} works too: clone it, or `git fetch` there.") from None
-        if digest_of(data) != pin["digest"]:
+        if made is None and digest_of(data) != pin["digest"]:
             raise Problem(f"{name} {pin['version']}: the digest is not the pinned one")
         folder.mkdir(exist_ok=True)
         (folder / ".gitignore").write_text("*\n", "utf-8")
         stamp.unlink(missing_ok=True)
-        unpack(data, target)
+        if made:
+            shutil.rmtree(target, ignore_errors=True)
+            shutil.copytree(made, target)
+        else:
+            unpack(data, target)
         for pattern in use.get("executable", []):
             for path in target.glob(pattern):
                 path.chmod(0o755)
@@ -321,8 +389,10 @@ def update(root, name, clone):
             raise Problem(f"{clone} publishes no package `{name}`")
         pin = {
             "repository": settings_name(clone), "version": version_of(clone, package["version"], commit),
-            "commit": commit, "digest": digest_of(pack(clone, name, commit)),
+            "commit": commit, "digest": source_digest(clone, name, commit) if package.get("build") else digest_of(pack(clone, name, commit)),
         }
+        pin |= {"local": True} if package.get("local") else {}
+        pin |= {"built": True} if package.get("build") else {}
     else:
         pin = pin_of(Registry(name).manifest("dev"))
     pins = lock(root) | {name: pin}
@@ -341,6 +411,8 @@ def link(root, name, clone):
     package = next((entry for entry in settings(clone).get("publish", []) if entry["name"] == name), None)
     if not package:
         raise Problem(f"{clone} publishes no package `{name}`")
+    if package.get("build"):
+        raise Problem(f"`{name}` is built and cannot be linked; pin a commit with `update {name} --from {clone}`")
     target = root / ".packages" / name
     target.parent.mkdir(exist_ok=True)
     (target.parent / ".gitignore").write_text("*\n", "utf-8")
@@ -357,6 +429,8 @@ def problems_in(root, owners):
         name = package.get("name", "")
         if not NAME.fullmatch(name) or bool(package.get("files")) == bool(package.get("built")) or not re.fullmatch(r"\d+\.\d+\.\d+", package.get("version", "")):
             problems.append(f"{SETTINGS}: package `{name}` needs a name in lower case, `files` or `built = true`, and a `version` such as 0.3.0")
+        elif package.get("build") and not package.get("local"):
+            problems.append(f"{SETTINGS}: `{name}` has `build`, so it needs `local = true`")
         elif owners.get(name) != me:
             problems.append(f"{SETTINGS}: `{name}` is not a package of this repository in .dev/flow/repositories.toml")
     uses = [use.get("name", "") for use in own.get("use", [])]

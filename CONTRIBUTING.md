@@ -6,7 +6,7 @@ Kovar is being built in stages, and stage 1 (the executable specification) start
 
 1. Branch from `dev`, one task per branch.
 2. Add or change the test and the documentation with your change. `.docs/testing.md` and `.docs/documentation.md` say how in each repository.
-3. Run `./check`. It is the command CI runs, and it needs only Python 3.11 or newer and git unless `.dev/setup.md` says more.
+3. Run `./check`. `merge.py` runs the same command before it merges, and it needs only Python 3.11 or newer and git unless `.dev/setup.md` says more.
 4. Commit with `git commit -s` and a Conventional Commits subject, then open the pull request into `dev`.
 
 ## Ground rules

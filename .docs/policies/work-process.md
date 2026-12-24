@@ -9,4 +9,4 @@ The full text is kovar-run/kovar [`plan/08-work-process.md`](https://github.com/
 4. **Tasks.** One package or task per branch; state lives in the owning repository's `.tasks/items/`.
 5. **Leads.** Each repository has one lead agent with a work plan in `.tasks/plan.md`, which manages its own sub-agents ([repository leads](repository-leads.md)). A coordinator starts the leads and does the stage reviews.
 6. **Phase.** Building started on 23 December 2026 with stage 1. A repository takes implementation code from the stage the plan assigns to it.
-7. **Checks.** Every repository has one command, `./check`, run locally as often as you like and by CI once, when a pull request is ready ([testing policy](testing-policy.md)).
+7. **Checks.** Every repository has one command, `./check`, and `merge.py` runs it before every merge ([testing policy](testing-policy.md)).

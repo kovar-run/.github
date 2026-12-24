@@ -13,7 +13,7 @@
 
 [kovar]
 about = "both compilers, the runtime, everything behind the `kovar` command, and the build plan"
-packages = ["toolchain-x86-64-linux"]
+packages = ["toolchain"]
 kovar = ["kovarc/*", "runtime/*", "bootstrap/*", "compiler/fixtures/*", "compiler/*/tests/*", "tools/*/examples/*", "tools/*/tests/*", "fuzz/*"]
 
 [kovar.needs]
@@ -34,7 +34,7 @@ benchmarks = "the programs with which CI watches the speed"
 
 [std]
 about = "the standard library: its design and its source"
-packages = ["std"]
+packages = ["std", "std-docs"]
 kovar = ["src/*", "tests/*"]
 
 [std.needs]
@@ -49,7 +49,7 @@ kovar = "the compiler that builds it"
 
 [spec]
 about = "the normative text, the grammar, the tables and the reference parser"
-packages = ["spec-tools"]
+packages = ["spec-tools", "spec-docs"]
 
 [spec.holds]
 "spec/" = "the normative text"
@@ -62,7 +62,7 @@ packages = ["spec-tools"]
 
 [conformance]
 about = "tests that hold for every compiler, and the established suites for std and batteries"
-packages = ["conformance"]
+packages = ["conformance", "conformance-docs"]
 kovar = ["fixtures/*", "edge-cases/*", "laws/*", "diagnostics/*", "perf/*", "data/*", "network/*"]
 
 [conformance.needs]
@@ -83,6 +83,7 @@ kovar = "the compilers that it tests"
 
 [verification]
 about = "TLA+ models and Lean proofs"
+packages = ["verification-docs"]
 
 [verification.needs]
 spec = "the laws and the design that the models check"
@@ -97,6 +98,7 @@ conformance = "the test results in the evidence report of a release"
 
 [batteries]
 about = "every `@kovar/…` package that is not std and not a framework"
+packages = ["batteries-docs"]
 battery = true
 kovar = ["packages/*", "providers/*", "kits/*", "conformance/*", "tests/*"]
 
