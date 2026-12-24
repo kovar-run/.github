@@ -3,7 +3,7 @@
 AI agents (Claude Code, Codex, Cursor, Gemini and others) are welcome contributors and follow the same rules as people, plus these.
 
 1. **Read first.** Start every session with the repository's `AGENTS.md`, then `.tasks/plan.md` and `.tasks/board.md`, then the policy files in `.docs/policies/`.
-2. **One task, one branch.** Pick a task from `.tasks/`, mark it `in-progress` with your agent name, branch from `dev`, and open a pull request into `dev`. Never push to `main` or `dev` directly, never force-push shared branches.
+2. **One task, one branch.** Pick a task from `.tasks/`, mark it `in-progress` with your agent name, branch from `dev`, and open a draft pull request into `dev`. Mark it ready only when `./check` passes on your machine and it can be merged, because each run on GitHub costs money ([testing policy](testing-policy.md#ci)). Never push to `main` or `dev` directly, never force-push shared branches.
 3. **Log the session.** Write `.dev/sessions/YYYY-MM-DD-<agent>-<task>.md` from the template: goal, what changed, what was checked, open questions. Keep it short.
 4. **Stay inside the design.** Do not invent decisions. If a choice is needed, propose it as a Draft entry in the right register and flag it in the pull request. Mark assumptions **(guess)**.
 5. **Keep ids unique.** Look up the next free id in the register before using one.

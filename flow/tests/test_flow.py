@@ -158,6 +158,32 @@ class FlowTest(unittest.TestCase):
         self.assertIn("no-such-tool", output)
         self.assertIn("failed: bad, tool", output)
 
+    def test_step_is_left_out_when_only_ignored_files_change(self):
+        repo = self.repo({"code/a": "1\n", "notes/a.md": "# A\n", ".dev/flow.toml": """
+            [[step]]
+            name = "slow"
+            run = "exit 3"
+            ignore = ["notes/*"]
+        """})
+
+        def git(*arguments):
+            subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com", *arguments], cwd=repo.root, check=True, capture_output=True)
+
+        git("add", "-A")
+        git("commit", "-qm", "test: start\n\nSigned-off-by: T <t@example.com>")
+        git("branch", "base")
+        check = lambda *names: self.run_check(repo, *names, "--commits", "base")[1]
+        self.assertIn("exited with 3", check())  # nothing changed, as in a run by hand
+        (repo.root / "notes/a.md").write_text("# B\n", "utf-8")
+        self.assertIn("skip slow", check())
+        self.assertIn("exited with 3", check("slow"))
+        self.assertIn("exited with 3", self.run_check(repo, "slow")[1])
+        git("mv", "code/a", "notes/b")
+        self.assertIn("exited with 3", check())
+        git("reset", "-q", "--hard")
+        (repo.root / "code/b").write_text("2\n", "utf-8")
+        self.assertIn("exited with 3", check())
+
     def test_sync_then_edit(self):
         repo = self.repo({"README.md": "# Std\n"})
         self.assertTrue(sync.behind(repo.root))
