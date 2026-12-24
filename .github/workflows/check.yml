@@ -5,6 +5,7 @@ name: check
 on:
   pull_request:
     branches: [dev, main]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -18,6 +19,8 @@ concurrency:
 
 jobs:
   check:
+    # Minutes cost money. A draft is tested with ./check on the machine of its author.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:

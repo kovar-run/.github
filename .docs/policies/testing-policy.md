@@ -30,7 +30,7 @@ run = "python3 -m unittest discover -s tests"
 needs = ["python3"]
 ```
 
-A missing tool fails the step. It is never skipped quietly.
+A missing tool fails the step. It is never skipped quietly. A slow step can also have `ignore`, see [CI](#ci).
 
 ## What to test
 
@@ -54,9 +54,23 @@ A missing tool fails the step. It is never skipped quietly.
 
 ## CI
 
-- One job, `check`, on every pull request into `dev` or `main`. A newer push cancels the older run. Nothing runs on a push to `dev`, because the pull request already ran.
-- It uses the 1-core Linux runner, which costs a third of the 2-core one. The organisation's private repositories share the free plan's monthly minutes, so run `./check` before you push instead of using CI to find out.
-- Long jobs (fuzzing, full model checking, benchmarks) run by hand or on a schedule, never on every pull request.
+Every minute in a private repository costs money, and a job is rounded up to a whole minute. Of the first $27, 84% went to `kovar`, more than half of it to Windows and ARM on every push. So:
+
+- One job, `check`, on every pull request into `dev` or `main` that is **ready for review**. Nothing runs on a draft, and nothing runs on a push to `dev`, because the pull request already ran. A newer push cancels the older run.
+- **Work in a draft, and mark it ready once.** Open the pull request as a draft, push as often as you like, and run `./check --commits origin/dev` on your own machine. Mark it ready when that passes and you want to merge. If CI then fails, make it a draft again, find the cause on your own machine, and mark it ready with the fix.
+- **A skipped `check` is not a pass.** GitHub shows it on a draft. Merge only when `check` ran on the last commit and is green.
+- **Fewer and larger pull requests.** Notes, task states and session logs go with the code that they are about. Small changes that belong together are one pull request.
+- It uses the 1-core Linux runner, which costs a third of the 2-core one. A 2-core Linux runner is for a check that needs it. Windows costs almost twice as much as that, and macOS ten times.
+- **Other systems and long jobs run on a schedule:** Windows and ARM at most once a day and only after a change, macOS once a month, and all of them on a pull request into `main`. Fuzzing, full model checking and benchmarks do so too. A scheduled job that fails opens an issue, and the lead of the repository takes that issue before other work. Who changes something that depends on the system starts the workflow by hand on the branch before the merge.
+- **A slow step names what cannot change its result.** With `--commits`, `./check` leaves the step out when a branch changes nothing else, and says so:
+
+  ```toml
+  [[step]]
+  name = "tests"
+  run = "cargo test --workspace"
+  ignore = [".tasks/*", ".dev/sessions/*"]   # file patterns; `*` also matches `/`
+  ```
+
 - Actions are pinned to a commit. The job has read access only.
 - A repository that needs its own toolchain sets `own_workflow = true` in `.dev/flow.toml` and keeps its own `check.yml`. The job is still called `check` and still runs `./check`.
 - Branch protection is not available for private repositories on the free plan, so **the author checks that `check` is green before merging**. When protection is available, `check` becomes a required status.
