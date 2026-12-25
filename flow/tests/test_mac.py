@@ -81,6 +81,11 @@ class IssueTest(unittest.TestCase):
             mac.issue("kovar", "abc", failed, log)
         return calls[1:]
 
+    def test_the_report_leaves_out_what_passes(self):
+        passed = "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed\n...... 87/90\n" * 900
+        failed = "running 2 tests\n.a --- FAILED\nthread 'a' panicked at b.rs:1:2:\n  left: 1\n"
+        self.assertEqual(mac.telling(failed + passed), ".a --- FAILED\nthread 'a' panicked at b.rs:1:2:\n  left: 1")
+
     def test_one_issue_that_closes_itself(self):
         there = [{"number": 5, "title": mac.TITLE}]
         self.assertEqual(self.calls(["x"], []), [("", "-X", "POST")])

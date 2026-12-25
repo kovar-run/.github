@@ -24,6 +24,7 @@ import fcntl
 import json
 import os
 import plistlib
+import re
 import signal
 import shutil
 import subprocess
@@ -176,6 +177,16 @@ def report(name, commit, state, description):
     api(f"repos/{ORG}/{name}/statuses/{commit}", "-X", "POST", "-f", f"state={state}", "-f", f"context={CONTEXT}", "-f", f"description={description.replace('`', '')[:140]}")
 
 
+# What a runner of tests says about tests that pass.
+QUIET = re.compile(r"(running \d+ tests?|[.i\d/ ]*|test result: ok\..*|\S+ +--> \d+/\d+|note: run with `RUST_BACKTRACE=1`.*)")
+
+
+def telling(text, limit=12000):
+    """The end of a log without the lines about tests that pass, so that each failure still fits."""
+    lines = [line for line in text.splitlines() if line.strip() and not QUIET.fullmatch(line.strip())]
+    return "\n".join(lines)[-limit:]
+
+
 def issue(name, commit, failed, log):
     """Open an issue when `dev` fails, add to the open one, and close it when `dev` passes again."""
     address = f"repos/{ORG}/{name}/issues"
@@ -185,8 +196,8 @@ def issue(name, commit, failed, log):
             api(f"{address}/{number}/comments", "-X", "POST", "-f", f"body=`dev` passes again on macOS, at {commit}.")
             api(f"{address}/{number}", "-X", "PATCH", "-f", "state=closed")
         return
-    end = log.read_text("utf-8", "replace")[-6000:].replace("```", "'''").replace(str(Path.home()), "~")
-    body = f"`dev` at {commit}, tested by `flow/mac.py` of kovar-run/.github:\n\n" + "".join(f"- {line}\n" for line in failed) + f"\nThe end of the output:\n\n```text\n{end}\n```\n"
+    end = telling(log.read_text("utf-8", "replace")).replace("```", "'''").replace(str(Path.home()), "~")
+    body = f"`dev` at {commit}, tested by `flow/mac.py` of kovar-run/.github:\n\n" + "".join(f"- {line}\n" for line in failed) + f"\nWhat the output says about it:\n\n```text\n{end}\n```\n"
     if number:
         api(f"{address}/{number}/comments", "-X", "POST", "-f", f"body={body}")
     else:
