@@ -11,7 +11,8 @@ request for which somebody asked (policies/testing-policy.md, "Other systems"):
     gh api -X POST repos/kovar-run/kovar/issues/<number>/labels -f 'labels[]=macos'
 
 The label goes away when the run starts. The answer is the status `macos` of the commit. When `dev` fails, an
-issue opens in that repository, and it closes when `dev` passes again.
+issue opens in that repository, and it closes when `dev` passes again. A step that fails runs once more
+after five minutes, because a Mac in use can be short of memory or asleep; the status then says so.
 There is never more than one run, it has a low priority, and it waits while the Mac runs on its
 battery. It works in its own clones, `~/dev/kovar/mac-tests`, and changes nothing else.
 Needs Python 3.11 or newer, git, `rustup` and a signed-in `gh`. No package from elsewhere.
@@ -27,6 +28,7 @@ import signal
 import shutil
 import subprocess
 import sys
+import time
 from fnmatch import fnmatch
 from pathlib import Path
 
@@ -35,6 +37,7 @@ CONTEXT = "macos"
 LABEL = "run.kovar.mac-tests"
 EVERY = 600  # seconds between two looks
 LIMIT = 90 * 60  # seconds for one step
+PAUSE = 5 * 60  # seconds before a step that failed runs again
 TITLE = "The tests fail on macOS"
 FULL = 25  # GB of build files, after which they are deleted
 BASE = Path(os.environ.get("KOVAR_MAC_TESTS", Path.home() / "dev/kovar/mac-tests"))
@@ -125,6 +128,7 @@ def execute(command, clone, log):
     """Run one step at a low priority. None when it passed, or what went wrong."""
     polite = [word for tool, words in (("caffeinate", ["-i"]), ("taskpolicy", ["-c", "utility"])) if shutil.which(tool) for word in (tool, *words)]
     environment = {**os.environ, "KOVAR_CLONES": str(BASE / "clones"), "PYTHONUTF8": "1"}
+    environment["CARGO_BUILD_JOBS"] = str(max(2, (os.cpu_count() or 2) // 2))  # leaves memory to who uses the Mac
     log.write(f"\n$ {' '.join(command)}\n")
     log.flush()
     process = subprocess.Popen(
@@ -139,20 +143,33 @@ def execute(command, clone, log):
         return f"did not end within {LIMIT // 60} minutes"
 
 
+def persistent(command, clone, log):
+    """Run one step, and once more when it fails: what went wrong both times, and what only the first time."""
+    first = execute(command, clone, log)
+    if not first:
+        return None, None
+    log.write(f"\n{first}; once more in {PAUSE // 60} minutes\n")
+    log.flush()
+    time.sleep(PAUSE)
+    second = execute(command, clone, log)
+    return (second, None) if second else (None, first)
+
+
 def test(name, clone, commit, log):
-    """Everything that fails on this commit, one line each."""
+    """Everything that fails on this commit, and everything that passed only at the second try, one line each."""
     run("git", "checkout", "--quiet", "--force", "--detach", commit, root=clone)
     run("git", "clean", "-fdq", root=clone)  # build files are ignored by git, so they stay
-    failed = []
-    fetch = [sys.executable, ".dev/flow/packages.py", "fetch"]
-    problem = execute(fetch, clone, log)
-    if problem:
-        return [f"`packages.py fetch` {problem}"]
-    for command in TESTS[name]["steps"]:
-        problem = execute(command, clone, log)
+    failed, unsteady = [], []
+    for command in [[sys.executable, ".dev/flow/packages.py", "fetch"], *TESTS[name]["steps"]]:
+        problem, once = persistent(command, clone, log)
+        shown = f"`{' '.join(command).replace(sys.executable, 'python3')}`"
         if problem:
-            failed.append(f"`{' '.join(command).replace(sys.executable, 'python3')}` {problem}")
-    return failed
+            failed.append(f"{shown} {problem}")
+            if "packages.py" in shown:
+                break  # nothing can be tested without the packages
+        elif once:
+            unsteady.append(f"{shown} {once} at the first try")
+    return failed, unsteady
 
 
 def report(name, commit, state, description):
@@ -210,9 +227,10 @@ def look():
                 report(name, commit, "pending", "the tests run")
                 say(f"{name}: testing {f'pull request {number}' if number else 'dev'} at {commit[:12]}, {log.name}")
                 with open(log, "w", encoding="utf-8") as output:
-                    failed = test(name, clone, commit, output)
-                say(f"{name}: {'; '.join(failed) or 'all tests pass'}")
-                report(name, commit, "failure" if failed else "success", "; ".join(failed) or "all tests pass")
+                    failed, unsteady = test(name, clone, commit, output)
+                result = "; ".join(failed) or "; ".join(["all tests pass", *unsteady])
+                say(f"{name}: {result}")
+                report(name, commit, "failure" if failed else "success", result)
                 if not number:
                     issue(name, commit, failed, log)
                     state[name] = commit

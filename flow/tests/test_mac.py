@@ -50,6 +50,22 @@ class RunTest(unittest.TestCase):
         with mock.patch.object(mac, "LIMIT", 0.5):
             self.assertIn("did not end", self.execute("import time; time.sleep(60)"))
 
+    def tested(self, *answers):
+        """What `test` says when the steps of conformance end like this, one after the other."""
+        with tempfile.TemporaryDirectory() as folder, open(Path(folder) / "log", "w", encoding="utf-8") as log, \
+                mock.patch.object(mac, "run"), mock.patch.object(mac, "PAUSE", 0), \
+                mock.patch.dict(mac.TESTS, {"small": {"steps": [["a"], ["b"]]}}), \
+                mock.patch.object(mac, "execute", side_effect=answers):
+            return mac.test("small", Path(folder), "abc", log)
+
+    def test_a_step_that_fails_runs_once_more(self):
+        self.assertEqual(self.tested(None, None, None), ([], []))
+        self.assertEqual(self.tested(None, "ended with 1", None, None), ([], ["`a` ended with 1 at the first try"]))
+        self.assertEqual(self.tested(None, "ended with 9", "ended with 1", None), (["`a` ended with 1"], []))
+
+    def test_nothing_runs_without_the_packages(self):
+        self.assertEqual(self.tested("ended with 1", "ended with 1"), (["`python3 .dev/flow/packages.py fetch` ended with 1"], []))
+
 
 class IssueTest(unittest.TestCase):
     def calls(self, failed, entries):
