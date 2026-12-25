@@ -96,7 +96,7 @@ python3 .dev/flow/merge.py 42                 # ./check --commits, then merge pu
   gh api repos/kovar-run/kovar/commits/$(git rev-parse HEAD)/statuses --jq '.[0] | .state + ": " + .description'   # the answer, later
   ```
 
-  The job is [`flow/mac.py`](https://github.com/kovar-run/.github/blob/dev/flow/mac.py) in `.github`.
+  The job is [`flow/mac.py`](https://github.com/kovar-run/.github/blob/dev/flow/mac.py) in `.github`. A step that fails runs once more after five minutes, because the Mac can be short of memory or asleep. A step that passes only then is named in the status: find out why when it happens again.
 - Before a release into `main`, all systems pass on the commit that is released.
 
 ### Workflows on GitHub
