@@ -9,7 +9,7 @@
 - **Conventional Commits**: `type(scope): summary` in the imperative, at most 72 characters; types as in the branching policy.
 - **DCO**: every commit has `Signed-off-by:` (`git commit -s`). No CLA.
 - Reference the task and register ids in the body: `Task: WS-08/WP-08.4`, `Decision: KD-147`.
-- AI-assisted commits add a `Co-Authored-By:` trailer naming the agent.
+- Author, committer and sign-off are always `Procaseycash <19539984+Procaseycash@users.noreply.github.com>`. No `Co-Authored-By:` or other trailer names an agent.
 
 ## Pull requests
 
