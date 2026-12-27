@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,14 @@ STD = {
     "src/README.md": "# src\n",
 }
 KOVAR = {".dev/flow.toml": 'repo = "kovar"\n', ".dev/packages.toml": '[[use]]\nname = "std"\n'}
+
+
+def setUpModule():
+    """The clones of who runs the tests stay out of them."""
+    clean = mock.patch.dict(os.environ)
+    clean.start()
+    unittest.addModuleCleanup(clean.stop)
+    os.environ.pop("KOVAR_CLONES", None)
 
 
 class Shelf:

@@ -254,8 +254,9 @@ def agent():
     """What launchd reads."""
     log = str(BASE / "look.log")
     system = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]  # last: the python3 of macOS is too old
-    places = [str(Path(tool).parent) for tool in map(shutil.which, ("python3", "gh", "cargo", "openssl", "git")) if tool]
-    path = list(dict.fromkeys([str(Path(sys.executable).parent), *(place for place in places if place not in system), *system]))
+    tools = [sys.executable, *map(shutil.which, ("python3", "gh", "cargo", "openssl", "git"))]
+    places = [str(Path(tool).parent) for tool in tools if tool]
+    path = list(dict.fromkeys([*(place for place in places if place not in system), *system]))
     return {
         "Label": LABEL,
         "ProgramArguments": [sys.executable, str(BASE / "clones/.github/flow/mac.py"), "look"],

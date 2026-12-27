@@ -7,7 +7,8 @@ Kovar is to be faster than Rust and the other languages it learned from, and as 
 1. **Faster than Rust, not equal to it.** Each language feature, `std` function, battery, tool and compiler stage is measured beside Rust, and beside C and Go where they can do the same.
 2. **Nothing is traded away for speed:** no check that was not proved useless, no undefined behaviour in safe code, no wrong answer, no weaker protection against an attacker, no broken standard. Work on secrets takes the same time for every secret.
 3. **Done means measured and ahead.** Equal is done only when the measurement also shows that the machine is the limit, such as one instruction or one call of the system. "As fast as Rust" is not reported as won.
-4. **Each stage of the build plan proves it** for what it adds before it ends. What is still behind comes before new work of the next stage.
+4. **Few tokens is a goal too** (Avaye, 27 December 2026). People and AI agents pay for each token of a program that they read or write. A program in Kovar needs no more tokens than the same program in Rust or Go, and becomes shorter without hiding what it costs or giving up a check.
+5. **Each stage of the build plan proves it** for what it adds before it ends. What is still behind comes before new work of the next stage.
 
 The same text, shorter, stands in the `AGENTS.md` of every repository, and `./check rule` keeps it there. An argument that something "should be fast" is where the work starts, never where it ends.
 
@@ -34,7 +35,8 @@ The same text, shorter, stands in the `AGENTS.md` of every repository, and `./ch
 
 4. **A slower program stops the change:** more than 2% in one program or 0.5% over all of them. If it has to be, the pull request says why, what was gained and who agreed.
 5. **A gap is a bug.** Where Kovar is not ahead of Rust in time, or needs more time or memory than C, C++, Zig or Go, it gets a task with the number. The task closes with a new measurement, and never with an explanation.
-6. **Numbers from a shared machine are drafts.** They guide the work and are not published (GOVERNANCE §3).
+6. **Count the tokens.** `python3 ../benchmarks/harness/tokens.py` counts each program beside the other languages. A program that needs more tokens than the one in Rust gets a task: first the program is written with what `std` has, then `std` gets what is missing, and only then is the language changed. The frameworks count their tutorial apps in the same way.
+7. **Numbers from a shared machine are drafts.** They guide the work and are not published (GOVERNANCE §3).
 
 ## Say it
 
