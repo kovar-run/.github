@@ -368,18 +368,32 @@ SHARED = {
 }
 
 
+# Who commits, signs off and is a co-author: this name only (Avaye, 27 December 2026).
+OWNER = "Procaseycash <19539984+Procaseycash@users.noreply.github.com>"
+CREDIT = re.compile(r"^\W*(?:(?:signed-off|co-authored|assisted|generated)-by: *(.*)|claude-session:.*|.*\bgenerated (?:with|by)\b.*\bclaude\b.*|https://claude\.ai/code/session_.*)$", re.I)
+
+
+def credits(text):
+    """The lines of a commit message that name anybody but the owner as its maker."""
+    found = ((line.strip(), CREDIT.match(line)) for line in text.splitlines())
+    return [line for line, match in found if match and (match[1] or "").strip() != OWNER]
+
+
 def check_commits(repo, base):
-    """Commits since `base` are signed off, follow Conventional Commits and say what they do to speed."""
+    """Commits since `base` are the owner's and signed off, follow Conventional Commits and say what they do to speed."""
     log = subprocess.run(
-        ["git", "log", "--no-merges", "--format=%h%x00%s%x00%(trailers:key=Signed-off-by,valueonly,separator=%x2C)%x01", f"{base}..HEAD"],
+        ["git", "log", "--no-merges", "--format=%h%x00%s%x00%an <%ae>%x00%cn <%ce>%x00%B%x00%(trailers:key=Signed-off-by,valueonly,separator=%x2C)%x01", f"{base}..HEAD"],
         cwd=repo.root, check=True, capture_output=True, text=True,
     ).stdout
     problems = []
     for entry in filter(None, (part.strip() for part in log.split("\1"))):
-        commit, subject, signed = entry.split("\0")
+        commit, subject, author, committer, text, signed = entry.split("\0")
         problems += [f"{commit}: {problem}" for problem in check_subject(subject)]
         if not signed.strip():
             problems.append(f"{commit}: no Signed-off-by line (git commit -s)")
+        if {author, committer} != {OWNER}:
+            problems.append(f"{commit}: by {author}, committed by {committer}; only {OWNER} may be there (.docs/policies/development-policy.md)")
+        problems += [f"{commit}: take out '{line}'; only {OWNER} is named" for line in credits(text)]
     problems += check_speed(repo, base)
     title = os.environ.get("PR_TITLE")
     if title:

@@ -13,7 +13,7 @@
 
 - Branch from `dev`: `<type>/<short-topic>`, for example `spec/loan-two-phase`, `book/ch09-edge-cases`, `fix/tla-connpool-cfg`, `chore/ci-cache`. Types: `feat`, `fix`, `spec`, `book`, `docs`, `model`, `test`, `chore`, `release`, `hotfix`.
 - Keep a branch to one task (one `.tasks/` item). Rebase on `dev` before review; do not merge `dev` into it.
-- Merge with **squash**; the squash title follows the commit convention in the development policy. Delete the branch after merge.
+- Merge with **squash**, through `python3 .dev/flow/merge.py <number>`; the squash title follows the commit convention in the development policy. Delete the branch after merge.
 
 ## What "fully done" means (promotion from `dev` to `main`)
 

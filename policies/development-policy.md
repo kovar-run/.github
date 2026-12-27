@@ -9,7 +9,7 @@
 - **Conventional Commits**: `type(scope): summary` in the imperative, at most 72 characters; types as in the branching policy.
 - **DCO**: every commit has `Signed-off-by:` (`git commit -s`). No CLA.
 - Reference the task and register ids in the body: `Task: WS-08/WP-08.4`, `Decision: KD-147`.
-- Author, committer and sign-off are always `Procaseycash <19539984+Procaseycash@users.noreply.github.com>`. No `Co-Authored-By:` or other trailer names an agent.
+- Author, committer and sign-off are always `Procaseycash <19539984+Procaseycash@users.noreply.github.com>`. No `Co-Authored-By:` or other trailer names an agent, and no "Generated with" line or session link is added. `./check` refuses a commit that breaks this, and `merge.py` writes the commit of the merge with the same name. The merge button of GitHub would put the name and the address of the profile there, so it is not used.
 
 ## Pull requests
 

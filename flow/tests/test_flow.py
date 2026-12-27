@@ -3,6 +3,7 @@
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import flow  # noqa: E402
 import sync  # noqa: E402
+
+NAME = ["-c", "user.name=" + flow.OWNER.split(" <")[0], "-c", "user.email=" + flow.OWNER.split("<")[1][:-1]]
 
 
 class FlowTest(unittest.TestCase):
@@ -30,7 +33,7 @@ class FlowTest(unittest.TestCase):
         return flow.Repo(root)
 
     def git(self, repo, *arguments):
-        identity = ["-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+        identity = [*NAME, "-c", "commit.gpgsign=false"]
         subprocess.run(["git", *identity, *arguments], cwd=repo.root, check=True, capture_output=True)
 
     def run_check(self, repo, *arguments):
@@ -176,10 +179,10 @@ class FlowTest(unittest.TestCase):
         """})
 
         def git(*arguments):
-            subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com", *arguments], cwd=repo.root, check=True, capture_output=True)
+            subprocess.run(["git", *NAME, *arguments], cwd=repo.root, check=True, capture_output=True)
 
         git("add", "-A")
-        git("commit", "-qm", "test: start\n\nSigned-off-by: T <t@example.com>")
+        git("commit", "-qm", f"test: start\n\nSigned-off-by: {flow.OWNER}")
         git("branch", "base")
         check = lambda *names: self.run_check(repo, *names, "--commits", "base")[1]
         self.assertIn("exited with 3", check())  # nothing changed, as in a run by hand
@@ -192,6 +195,27 @@ class FlowTest(unittest.TestCase):
         git("reset", "-q", "--hard")
         (repo.root / "code/b").write_text("2\n", "utf-8")
         self.assertIn("exited with 3", check())
+
+    def test_only_the_owner_is_named(self):
+        repo = self.repo({"a": "1\n"})
+        name, email = re.fullmatch(r"(.*) <(.*)>", flow.OWNER).groups()
+
+        def commit(text, author=name, by=email):
+            subprocess.run(["git", "-c", f"user.name={author}", "-c", f"user.email={by}", "commit", "-q", "--allow-empty", "-m", text], cwd=repo.root, check=True)
+
+        signed = f"feat: a\n\nSigned-off-by: {flow.OWNER}"
+        commit("chore: start")
+        subprocess.run(["git", "branch", "base"], cwd=repo.root, check=True)
+        commit(f"{signed}\nCo-Authored-By: {flow.OWNER}")
+        self.assertEqual(flow.check_commits(flow.Repo(repo.root), "base"), [])
+        for line in ("Co-Authored-By: Claude <noreply@anthropic.com>", "Claude-Session: https://claude.ai/code/session_1",
+                     "🤖 Generated with [Claude Code](https://claude.com/claude-code)", "Signed-off-by: T <t@example.com>"):
+            commit(f"{signed}\n{line}")
+            (problem,) = flow.check_commits(flow.Repo(repo.root), "HEAD~1")
+            self.assertIn(line, problem)
+        commit(signed, "Claude", "noreply@anthropic.com")
+        (problem,) = flow.check_commits(flow.Repo(repo.root), "HEAD~1")
+        self.assertIn("by Claude <noreply@anthropic.com>", problem)
 
     def test_sync_then_edit(self):
         repo = self.repo({"README.md": "# Std\n"})

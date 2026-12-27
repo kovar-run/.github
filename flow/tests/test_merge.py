@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import flow  # noqa: E402
 import merge  # noqa: E402
 
 NAME = ["-c", "user.name=T", "-c", "user.email=t@example.com"]
@@ -30,8 +31,9 @@ class MergeTest(unittest.TestCase):
         self.git("switch", "-q", "-c", "feat/a")
         (self.root / ".tasks").mkdir()
         (self.root / ".tasks/row").write_text("a")
-        self.commit("a", "1", "feat: a\n\nWhat a does.\n\nSigned-off-by: T <t@example.com>")
-        self.pull = {"state": "open", "draft": True, "title": "feat: a", "base": {"ref": "dev"}, "head": {"sha": self.head()}}
+        self.commit("a", "1", f"feat: a\n\nWhat a does.\n\nSigned-off-by: {flow.OWNER}")
+        self.pull = {"state": "open", "draft": True, "title": "feat: a", "base": {"ref": "dev"}, "head": {"sha": self.head(), "ref": "feat/a"}}
+        self.start = self.at("dev")
         self.calls = []
 
     def git(self, *arguments):
@@ -42,6 +44,10 @@ class MergeTest(unittest.TestCase):
         (self.root / name).write_text(text)
         self.git("add", "-A")
         self.git("commit", "-q", "-m", about)
+
+    def at(self, branch, form="%H"):
+        """What the shared repository has on a branch."""
+        return subprocess.run(["git", "log", "-1", f"--format={form}", branch], cwd=self.hub, check=True, capture_output=True, text=True).stdout.strip()
 
     def head(self):
         return self.git("rev-parse", "HEAD")
@@ -55,31 +61,44 @@ class MergeTest(unittest.TestCase):
             self.calls.append(command)
             return merge.json.dumps(self.pull)
 
+        self.git("push", "-q", "-f", "origin", "feat/a")
         output = io.StringIO()
         with mock.patch.object(merge, "run", run), contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             code = merge.main(["7", "--root", str(self.root), *arguments])
         return code, output.getvalue()
 
     def merged(self):
-        return [call for call in self.calls if any(part.endswith("/merge") for part in call)]
+        return self.at("dev", "%s").endswith("(#7)")
 
     def test_merges_what_it_checked(self):
         code, output = self.merge()
         self.assertEqual(code, 0, output)
-        (call,) = self.merged()
-        self.assertIn(f"sha={self.head()}", call)
-        text = next(part for part in call if part.startswith("commit_message="))
-        self.assertIn("What a does.\n\nSigned-off-by: T <t@example.com>\nChecked: ./check on " + self.head(), text)
-        self.assertIn("commit_title=feat: a (#7)", call)
+        self.assertEqual(self.at("dev", "%P %an <%ae> %cn <%ce>"), f"{self.start} {flow.OWNER} {flow.OWNER}")
+        self.assertEqual(self.at("dev", "%T"), self.git("rev-parse", "HEAD^{tree}"))
+        self.assertEqual(self.at("feat/a"), self.at("dev"))  # so GitHub calls it merged
+        text = self.at("dev", "%B")
+        self.assertTrue(text.startswith("feat: a (#7)\n\nWhat a does.\n\nSigned-off-by: "), text)
+        self.assertIn(f"Signed-off-by: {flow.OWNER}\nChecked: ./check on {self.head()}", text)
+
+    def test_another_push_during_the_merge(self):
+        head = self.head()
+        self.git("push", "-q", "origin", "feat/a")
+        self.git("switch", "-q", "dev")
+        self.commit("b", "1", "feat: b")
+        self.git("push", "-q", "origin", "dev")
+        commit = merge.squash(self.root, f"{head}^{{tree}}", self.start, "feat: a")
+        with self.assertRaisesRegex(merge.Problem, "nothing was merged"):
+            merge.push(self.root, commit, head, "feat/a", "dev")
+        self.assertEqual((self.at("feat/a"), self.at("dev")), (head, self.head()))
 
     def test_dry_merges_nothing(self):
         self.assertIn("would merge", self.merge("--dry")[1])
-        self.assertEqual(self.merged(), [])
+        self.assertFalse(self.merged())
 
     def test_what_stops_it(self):
         def stopped(part):
             code, output = self.merge()
-            self.assertEqual((code, self.merged()), (1, []), output)
+            self.assertEqual((code, self.merged()), (1, False), output)
             self.assertIn(part, output)
 
         (self.root / "a").write_text("2")
@@ -102,7 +121,7 @@ class MergeTest(unittest.TestCase):
         self.git("commit", "-q", "-m", "chore: no row")
         self.pull["head"]["sha"] = self.head()
         self.assertIn("belongs in the plan", self.merge()[1])
-        self.assertEqual(self.merged(), [])
+        self.assertFalse(self.merged())
         self.pull["title"] = "fix: a"
         self.assertEqual(self.merge()[0], 0)
 
@@ -122,13 +141,15 @@ class MergeTest(unittest.TestCase):
         self.pull["head"]["sha"] = self.head()
         other("a", "other")
         code, output = self.merge()
-        self.assertEqual((code, self.merged()), (1, []))
+        self.assertEqual((code, self.merged()), (1, False))
         self.assertIn("these files conflict: a. Bring", output)
 
     def test_message_of_several_commits(self):
-        text = merge.message(["feat: a\n\nSigned-off-by: T <t>", "fix: b"], "./check on 1")
-        self.assertEqual(text, "* feat: a\n\nSigned-off-by: T <t>\n\n* fix: b\n\nChecked: ./check on 1")
-        self.assertEqual(merge.message(["feat: a"], "x"), "Checked: x")
+        signed = f"Signed-off-by: {flow.OWNER}"
+        text = merge.message([f"feat: a\n\n{signed}", "fix: b"], "./check on 1")
+        self.assertEqual(text, f"* feat: a\n\n* fix: b\n\n{signed}\nChecked: ./check on 1")
+        self.assertEqual(merge.message(["feat: a"], "x"), f"{signed}\nChecked: x")
+        self.assertEqual(merge.message([f"feat: a\n\nWhy.\n\nSpeed: none\n{signed}"], "x"), f"Why.\n\nSpeed: none\n{signed}\nChecked: x")
 
 
 if __name__ == "__main__":

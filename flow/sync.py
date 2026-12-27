@@ -34,6 +34,7 @@ def shared_files():
         ".dev/flow/hard-rule.txt": HOME / "flow/hard-rule.txt",
         ".dev/flow/repositories.toml": HOME / "flow/repositories.toml",
         WORKFLOW: HOME / "flow/check.yml",
+        ".claude/settings.json": HOME / "flow/claude-settings.json",
         "CONTRIBUTING.md": HOME / "CONTRIBUTING.md",
         "SECURITY.md": HOME / "SECURITY.md",
         ".github/PULL_REQUEST_TEMPLATE.md": HOME / "PULL_REQUEST_TEMPLATE.md",
