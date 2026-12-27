@@ -7,7 +7,7 @@ Kovar is to be faster than Rust and the other languages it learned from, and as 
 1. **Faster than Rust, not equal to it.** Each language feature, `std` function, battery, tool and compiler stage is measured beside Rust, and beside C and Go where they can do the same.
 2. **Nothing is traded away for speed:** no check that was not proved useless, no undefined behaviour in safe code, no wrong answer, no weaker protection against an attacker, no broken standard. Work on secrets takes the same time for every secret.
 3. **Done means measured and ahead.** Equal is done only when the measurement also shows that the machine is the limit, such as one instruction or one call of the system. "As fast as Rust" is not reported as won.
-4. **Few tokens is a goal too** (Avaye, 27 December 2026). People and AI agents pay for each token of a program that they read or write. A program in Kovar needs no more tokens than the same program in Rust or Go, and becomes shorter without hiding what it costs or giving up a check.
+4. **Few tokens is a goal too** (Avaye, 27 December 2026). People and AI agents pay for each token of a program that they read or write. A program in Kovar needs no more tokens than the same program in Rust, Go, C, C++, Zig or Java, on average over the benchmarks, and becomes shorter without hiding what it costs or giving up a check. Memory is counted in the same way: the most that a program uses, and how often it asks for more.
 5. **Each stage of the build plan proves it** for what it adds before it ends. What is still behind comes before new work of the next stage.
 
 The same text, shorter, stands in the `AGENTS.md` of every repository, and `./check rule` keeps it there. An argument that something "should be fast" is where the work starts, never where it ends.
@@ -24,7 +24,13 @@ The same text, shorter, stands in the `AGENTS.md` of every repository, and `./ch
 ## Measure it
 
 1. **A feature is done when its speed is known.** What runs often has a program in [`benchmarks`](https://github.com/kovar-run/benchmarks), beside programs that do the same work in Rust, C and Go, or a fixture in `perf/` of `conformance`.
-2. **Fair in both directions.** The same work, the same output, the usual release settings, and the best way that each language has. The better idea of one compiler goes into the other as well.
+2. **Fair in every direction,** or the numbers do not count (Avaye, 27 December 2026):
+   - The same work and the same output in each language, which the runner checks.
+   - Each program is written the way a good programmer of that language writes it, with what its standard library has. Who knows a better way for the other language uses it there.
+   - The usual release settings for each, and the wide vectors of the processor for all when Kovar uses them by itself.
+   - No program of Kovar is tuned to look better, and no compiler treats a benchmark in a special way.
+   - What is lost is shown beside what is won.
+   - The better idea of one Kovar compiler goes into the other as well.
 3. **Compare before and after.** For a change in the compiler, the runtime or the library:
 
    ```sh
