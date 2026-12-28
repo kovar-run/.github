@@ -40,6 +40,8 @@ SECRETS = {
     "Slack token": re.compile(r"\bxox[abprs]-[\w-]{20,}"),
     "Anthropic key": re.compile(r"\bsk-ant-[\w-]{30,}"),
 }
+# A new binary file that is larger than this is a dump or a build more often than something to keep.
+LARGE = 1_000_000
 
 
 class Repo:
@@ -269,15 +271,22 @@ def check_tasks(repo, _org):
 
 
 def check_secrets(repo, _org):
-    """No file holds a key or a token."""
-    problems = []
-    for path in repo.files:
-        data = (repo.root / path).read_bytes()
-        if b"\0" in data[:4096]:
-            continue
-        for line, text in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-            problems += [f"{path}:{line}: looks like a {kind}" for kind, pattern in SECRETS.items() if pattern.search(text)]
-    return problems
+    """No file holds a key or a token, and no binary file does."""
+    return [problem for path in repo.files for problem in secrets_in(path, (repo.root / path).read_bytes())]
+
+
+def is_binary(data):
+    return b"\0" in data[:8192]
+
+
+def secrets_in(path, data):
+    """Where something looks like a secret, and never what it is."""
+    if is_binary(data):
+        # Each byte is one character here, so nothing in the file is lost.
+        text = data.decode("latin-1")
+        return [f"{path}: looks like a {kind}, in a binary file" for kind, pattern in SECRETS.items() if pattern.search(text)]
+    lines = enumerate(data.decode("utf-8", "replace").splitlines(), 1)
+    return [f"{path}:{line}: looks like a {kind}" for line, text in lines for kind, pattern in SECRETS.items() if pattern.search(text)]
 
 
 def check_shared(repo, _org):
@@ -394,10 +403,35 @@ def check_commits(repo, base):
         if {author, committer} != {OWNER}:
             problems.append(f"{commit}: by {author}, committed by {committer}; only {OWNER} may be there (.docs/policies/development-policy.md)")
         problems += [f"{commit}: take out '{line}'; only {OWNER} is named" for line in credits(text)]
+    problems += check_contents(repo, base)
     problems += check_speed(repo, base)
     title = os.environ.get("PR_TITLE")
     if title:
         problems += [f"pull request title: {problem}" for problem in check_subject(title)]
+    return problems
+
+
+def check_contents(repo, base):
+    """No commit since `base` brings a secret or a large new binary file, also if a later one takes it out: GitHub keeps both."""
+    def git(*arguments, text=None):
+        return subprocess.run(["git", *arguments], cwd=repo.root, check=True, capture_output=True, input=text).stdout
+
+    allowed = repo.settings.get("files", {}).get("large", [])
+    # Every commit with its files: `:<modes> <old> <new> <state>`, then the path.
+    log = git("log", "--no-merges", "--format=%x01%h", "--raw", "--no-abbrev", "--no-renames", "--diff-filter=AMT", "-z", f"{base}..HEAD")
+    problems = []
+    for entry in log.decode("utf-8", "surrogateescape").split("\1")[1:]:
+        commit, *parts = (part.strip("\n") for part in entry.split("\0"))
+        commit = commit[:10]
+        parts = [part for part in parts if part]
+        for about, path in zip(parts[::2], parts[1::2]):
+            _, mode, _, blob, state = about.split()
+            if mode == "160000":
+                continue  # a commit of another repository
+            data = git("cat-file", "blob", blob)
+            problems += [f"{commit}: {problem}; replace it where it came from, and do not push this commit" for problem in secrets_in(path, data)]
+            if state == "A" and len(data) > LARGE and is_binary(data) and not any(fnmatch.fnmatch(path, pattern) for pattern in allowed):
+                problems.append(f"{commit}: {path}: a new binary file of {len(data) / 1e6:.1f} MB; if it has to be here, name it in `[files] large` of .dev/flow.toml")
     return problems
 
 
