@@ -37,6 +37,6 @@ Code `MIT OR Apache-2.0`; specification, books and website text CC BY 4.0; examp
 
 ## Security and secrets
 
-- Never commit secrets, tokens, private keys or personal data. Signing keys live only in the private infra repository.
+- Never commit secrets, tokens, private keys or personal data. Add files by name, not with `git add -A` or `git add .`, and read `git show --stat` before a push: the dump of a program that crashed (`core`) holds its environment, tokens too. `./check --commits origin/dev` looks for tokens in every file and commit of the branch, and refuses new binary files over 1 MB that `[files] large` in `.dev/flow.toml` does not name. A token that was pushed is replaced at once; taking the commit away is not enough. Signing keys live only in the private infra repository.
 - Report vulnerabilities privately (SECURITY.md).
 - Dependencies are pinned and reviewed; supply-chain rules follow spec/REGISTRY.md and ECOSYSTEM.md.

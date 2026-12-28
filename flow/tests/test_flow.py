@@ -114,6 +114,50 @@ class FlowTest(unittest.TestCase):
         self.assertEqual([p.split(": ")[0] for p in problems], ["a.txt:2", "b.pem:1"])
         self.assertNotIn(token, "".join(problems))
 
+    def test_secrets_in_binary_files(self):
+        token = "ghp_" + "a1B2" * 9
+        repo = self.repo({"a.txt": "ok\n"})
+        (repo.root / "core").write_bytes(b"\x7fELF\0\xff\xfe" + b"\0" * 9000 + b"GH_TOKEN=" + token.encode() + b"\0HOME=/root\0")
+        (repo.root / "picture").write_bytes(b"\0\xff" * 9000)
+        problems = flow.check_secrets(flow.Repo(repo.root), None)
+        self.assertEqual(problems, ["core: looks like a GitHub token, in a binary file"])
+        code, output = self.run_check(repo, "secrets")
+        self.assertEqual((code, token in output), (1, False))
+
+    def test_what_a_commit_brings(self):
+        token = "gho_" + "a1B2" * 9
+        dump = b"\x7fELF\0" + b"\0" * flow.LARGE
+        repo = self.repo({".dev/flow.toml": '[files]\nlarge = ["pdf/*.pdf"]\n', "old": "1"})
+
+        def commit(files=None, gone=()):
+            for path, data in (files or {}).items():
+                (repo.root / path).parent.mkdir(exist_ok=True)
+                (repo.root / path).write_bytes(data)
+            for path in gone:
+                (repo.root / path).unlink()
+            self.git(repo, "add", "-A")
+            self.git(repo, "commit", "-s", "-m", "feat: a")
+
+        def problems(base="HEAD~1"):
+            return flow.check_commits(flow.Repo(repo.root), base)
+
+        commit({"kept": dump})
+        self.git(repo, "branch", "base")
+        # What was there may change, small files and texts may come, and so may files that are named.
+        commit({"kept": dump + b"1", "small": dump[:flow.LARGE], "text": b"a\n" * flow.LARGE, "pdf/a.pdf": dump, "a \u00e9\n b": b"1"})
+        self.assertEqual(problems(), [])
+        commit({"tools/core": dump})
+        (problem,) = problems()
+        self.assertIn("tools/core: a new binary file of 1.0 MB", problem)
+        commit({"note": f"{token}\n".encode()})
+        (problem,) = problems()
+        self.assertIn("note:1: looks like a GitHub token", problem)
+        self.assertNotIn(token, problem)
+        # Both are still in the commits.
+        commit(gone=["tools/core", "note"])
+        self.assertEqual((problems(), len(problems("base"))), ([], 2))
+        self.assertEqual(flow.check_secrets(flow.Repo(repo.root), None), [])
+
     def test_commits(self):
         repo = self.repo({"a": "1"})
         self.git(repo, "add", ".")
