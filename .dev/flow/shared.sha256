@@ -4,7 +4,7 @@ fde76f187b7412a635f07fc425956b9673f9ba8207a359809abd3e6a1bb88938  .dev/flow/flow
 a9814f11837f0a811bf87423f5a2e3e3b4616cec612af98efb88e8e860eb1983  .dev/flow/merge.py
 69255481a18f8ba60eeef6accccca5104f86574beb6c376ea1ba259bc2630386  .dev/flow/packages.py
 c81383222ce05128af88b18f0ad3ee7daaa73dc295fd691d686582ba07df402a  .dev/flow/readme.py
-4f3249b5312a756d200e963288d8e5827aef4d9b52fde8d6949a55c9389f610b  .dev/flow/repositories.toml
+156d0f91bc9928160c3eb03b07e0b122bf1550aa11060124d276f83c1f89b4cc  .dev/flow/repositories.toml
 0b1e62500db1c713801f37801abaed50921de4be40b600e71e5c33ef1667d89e  .docs/policies/README.md
 6b65496f47290981c899785b52589e9488a0bee0d4564e4b0e0fbb7092bbca45  .docs/policies/ai-agent-policy.md
 0deeca082ad2809e2116abb930f0ae2a6ff99c16c2cc60921efd990affa0049f  .docs/policies/branching-and-release.md

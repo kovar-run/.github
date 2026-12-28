@@ -63,7 +63,7 @@ packages = ["spec-tools", "spec-text"]
 [conformance]
 about = "tests that hold for every compiler, and the established suites for std and batteries"
 packages = ["conformance", "conformance-coverage"]
-kovar = ["fixtures/*", "edge-cases/*", "laws/*", "diagnostics/*", "perf/*", "data/*", "network/*"]
+kovar = ["fixtures/*", "edge-cases/*", "laws/*", "diagnostics/*", "perf/*", "data/*", "network/*", "agent-eval/*"]
 
 [conformance.needs]
 spec = "the grammar, the reference parser and the rules that the tests are about"
@@ -80,6 +80,7 @@ kovar = "the compilers that it tests"
 "registry/" = "cases for the registry"
 "resolution/" = "cases for the choice of versions"
 "runner/" = "the programs that run all of these"
+"agent-eval/" = "tasks that show how well an agent writes Kovar, and their judge"
 
 [verification]
 about = "TLA+ models and Lean proofs"
