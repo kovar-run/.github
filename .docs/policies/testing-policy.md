@@ -72,6 +72,7 @@ python3 .dev/flow/merge.py 42                 # ./check --commits, then merge pu
 ```
 
 - **`merge.py` is the only way to merge into `dev`.** It refuses a commit that is not pushed, a branch without the newest `dev`, and a failing `./check`. It merges exactly the commit that it checked.
+- **`--join` keeps the commits of the branch** instead of making one of them, for a branch that joins other pull requests ([branching](branching-and-release.md)). They cannot be corrected later, so it refuses the branch if any of them, merge commits too, has another author, committer, sign-off or co-author than the owner, or brings a secret. It takes no draft.
 - **The record is in the commit.** The message on `dev` ends with `Checked: ./check on <commit> with dev <commit>, Linux x86_64`. A commit without that line was not checked.
 - **Until 31 December 2026 an Apple processor can check `kovar` in two halves** (Avaye, 27 December 2026). All of `./check` runs with `merge.py` in a native ARM container, and the record says `Linux aarch64`. Before that, format, lint, tests, speed and conformance run in an x86-64 container, without `large_blocks_grow_without_a_copy` and `large_blocks_keep_what_is_in_them`: Rosetta itself cannot start under their small `ulimit -v`. Both run on ARM. The pull request says so. After that day the whole `./check` runs on x86-64 again.
 - **When others merge during a long check**, it goes on if no file conflicts, and the record says so. The next check tests both together. If a file conflicts, `merge.py` names it and merges nothing.

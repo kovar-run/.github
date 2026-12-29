@@ -3,12 +3,18 @@
 
     python3 .dev/flow/merge.py 42          run ./check on the branch, then merge pull request 42
     python3 .dev/flow/merge.py 42 --dry    only say whether it could be merged, and run ./check
+    python3 .dev/flow/merge.py 42 --join   keep the commits of the branch, for one that joins other pull requests
 
 Run it in a clone on the branch of the pull request, with everything committed and pushed and
 with the newest `dev` merged in. It merges only the commit that it checked, and the message of
 the merge says which commit that was and where it was checked: that line is the record.
 It makes the one commit of the merge itself and pushes it, first to the branch, so that GitHub
 sees the pull request as merged. GitHub would write the name and the address of the profile into it.
+
+With `--join` that commit has two parents, `dev` and the head that was checked. So every commit of
+the branch enters the history as it is, and GitHub sees each pull request whose head is among them
+as merged. All of them have to be the owner's and signed off, merge commits too, and none may bring
+a secret. It needs no force, not even on the branch, and it takes no draft.
 Shared file: change it in kovar-run/.github `flow/`, then run `flow/sync.py`.
 Needs Python 3.11 or newer, git and `gh`.
 """
@@ -52,28 +58,45 @@ def message(commits, record):
     return f"{text}{'' if not text else chr(10) if trailers else chr(10) * 2}{signed}\nChecked: {record}"
 
 
-def squash(root, tree, onto, text):
-    """One commit on `onto` with the files of `tree`, by the owner."""
+def commit(root, tree, parents, text):
+    """One commit on `parents` with the files of `tree`, by the owner."""
     name, email = re.fullmatch(r"(.*) <(.*)>", flow.OWNER).groups()
     who = {f"GIT_{role}_{key}": value for role in ("AUTHOR", "COMMITTER") for key, value in (("NAME", name), ("EMAIL", email))}
-    done = subprocess.run(["git", "commit-tree", tree, "-p", onto], cwd=root, input=text, env={**os.environ, **who}, capture_output=True, text=True)
+    done = subprocess.run(["git", "commit-tree", tree, *(part for parent in parents for part in ("-p", parent))], cwd=root, input=text, env={**os.environ, **who}, capture_output=True, text=True)
     if done.returncode:
         raise Problem(f"git commit-tree: {done.stderr.strip()}")
     return done.stdout.strip()
 
 
-def push(root, commit, head, branch, base):
-    """Put `commit` on the branch and then on `base`, which has to be what the commit was made on."""
+def push(root, made, head, branch, base):
+    """Put the commit `made` on the branch and then on `base`, which has to be what it was made on."""
     lease = f"--force-with-lease=refs/heads/{branch}"
-    run("git", "push", "--quiet", f"{lease}:{head}", "origin", f"{commit}:refs/heads/{branch}", root=root)
+    run("git", "push", "--quiet", f"{lease}:{head}", "origin", f"{made}:refs/heads/{branch}", root=root)
     try:
-        run("git", "push", "--quiet", "origin", f"{commit}:refs/heads/{base}", root=root)
+        run("git", "push", "--quiet", "origin", f"{made}:refs/heads/{base}", root=root)
     except Problem as problem:
-        run("git", "push", "--quiet", f"{lease}:{commit}", "origin", f"{head}:refs/heads/{branch}", root=root)
+        run("git", "push", "--quiet", f"{lease}:{made}", "origin", f"{head}:refs/heads/{branch}", root=root)
         raise Problem(f"`{base}` did not take the merge, so nothing was merged: {problem}") from None
 
 
-def merge(root, number, dry=False):
+def not_the_owners(root, onto):
+    """What speaks against taking every commit since `onto` into the history as it is.
+
+    `./check` looks at the subjects and the files of all but merge commits. This looks at the
+    names of all of them, and at the files that a merge commit has and none of its parents."""
+    form = "%h%x00%an <%ae>%x00%cn <%ce>%x00%(trailers:key=Signed-off-by,valueonly,separator=%x2C)%x00%B%x01"
+    problems = []
+    for entry in filter(None, (part.strip() for part in run("git", "log", f"--format={form}", f"{onto}..HEAD", root=root).split("\1"))):
+        name, author, committer, signed, text = entry.split("\0")
+        if {author, committer} != {flow.OWNER}:
+            problems.append(f"{name}: by {author}, committed by {committer}")
+        if not signed.strip():
+            problems.append(f"{name}: no Signed-off-by line")
+        problems += [f"{name}: names somebody else: '{line}'" for line in flow.credits(text)]
+    return problems + flow.check_contents(flow.Repo(root), onto, merges=True)
+
+
+def merge(root, number, dry=False, join=False):
     repository = re.search(r"([\w.-]+/[\w.-]+?)(?:\.git)?$", run("git", "remote", "get-url", "origin", root=root))[1]
     pull = f"repos/{repository}/pulls/{number}"
     about = api(pull)
@@ -92,6 +115,12 @@ def merge(root, number, dry=False):
     if about["title"].startswith("feat") and not any(name.startswith(".tasks/") for name in changed):
         raise Problem("a new feature belongs in the plan: add or change its row in .tasks/streams/ in this pull request (tasks policy)")
 
+    if join:
+        if about["draft"]:
+            raise Problem(f"pull request {number} is a draft; `--join` takes one that somebody called ready")
+        if problems := not_the_owners(root, onto):
+            raise Problem("\n".join([f"these commits would enter the history as they are, and only {flow.OWNER} may be there:", *problems]))
+
     print(f"checking {head[:12]}", flush=True)
     environment = {**os.environ, "PR_TITLE": about["title"]}
     if subprocess.run(["./check", "--commits", onto], cwd=root, env=environment).returncode:
@@ -104,11 +133,21 @@ def merge(root, number, dry=False):
     if dry:
         print(f"would merge. Checked: {record}")
         return
+    if join:
+        count = run("git", "rev-list", "--count", f"{onto}..{head}", root=root)
+        text = f"{about['title']} (#{number})\n\nIt keeps the {count} commits of the branch as they are.\n\n{message([about['title']], record)}\n"
+        made = commit(root, tree, [parent, head], text)
+        try:
+            run("git", "push", "--quiet", "origin", f"{made}:refs/heads/{base}", root=root)
+        except Problem as problem:
+            raise Problem(f"`{base}` did not take the merge, so nothing was merged: {problem}") from None
+        print(f"merged with {count} commits. Checked: {record}")
+        return
     if about["draft"]:
         ready(repository, number)
     commits = [text for text in run("git", "log", "--reverse", "--no-merges", "--format=%B%x00", f"{onto}..{head}", root=root).split("\0") if text.strip()]
     text = f"{about['title']} (#{number})\n\n{message([c.strip() for c in commits], record)}\n"
-    push(root, squash(root, tree, parent, text), head, about["head"]["ref"], base)
+    push(root, commit(root, tree, [parent], text), head, about["head"]["ref"], base)
     print(f"merged. Checked: {record}")
 
 
@@ -141,10 +180,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("number", type=int, help="the pull request")
     parser.add_argument("--dry", action="store_true", help="check, but do not merge")
+    parser.add_argument("--join", action="store_true", help="keep the commits of the branch, with a merge commit")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help=argparse.SUPPRESS)
     options = parser.parse_args(argv)
     try:
-        merge(options.root.resolve(), options.number, options.dry)
+        merge(options.root.resolve(), options.number, options.dry, options.join)
     except Problem as problem:
         print(problem, file=sys.stderr)
         return 1

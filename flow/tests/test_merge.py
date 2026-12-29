@@ -14,6 +14,7 @@ import flow  # noqa: E402
 import merge  # noqa: E402
 
 NAME = ["-c", "user.name=T", "-c", "user.email=t@example.com"]
+OWNER = ["-c", "user.name=Procaseycash", "-c", "user.email=19539984+Procaseycash@users.noreply.github.com"]
 
 
 class MergeTest(unittest.TestCase):
@@ -35,9 +36,10 @@ class MergeTest(unittest.TestCase):
         self.pull = {"state": "open", "draft": True, "title": "feat: a", "base": {"ref": "dev"}, "head": {"sha": self.head(), "ref": "feat/a"}}
         self.start = self.at("dev")
         self.calls = []
+        self.name = NAME
 
     def git(self, *arguments):
-        return subprocess.run(["git", *NAME, *arguments], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["git", *getattr(self, "name", NAME), *arguments], cwd=self.root, check=True, capture_output=True, text=True).stdout.strip()
 
     def commit(self, name, text, about):
         (self.root / name).parent.mkdir(exist_ok=True)
@@ -86,7 +88,7 @@ class MergeTest(unittest.TestCase):
         self.git("switch", "-q", "dev")
         self.commit("b", "1", "feat: b")
         self.git("push", "-q", "origin", "dev")
-        commit = merge.squash(self.root, f"{head}^{{tree}}", self.start, "feat: a")
+        commit = merge.commit(self.root, f"{head}^{{tree}}", [self.start], "feat: a")
         with self.assertRaisesRegex(merge.Problem, "nothing was merged"):
             merge.push(self.root, commit, head, "feat/a", "dev")
         self.assertEqual((self.at("feat/a"), self.at("dev")), (head, self.head()))
@@ -143,6 +145,104 @@ class MergeTest(unittest.TestCase):
         code, output = self.merge()
         self.assertEqual((code, self.merged()), (1, False))
         self.assertIn("these files conflict: a. Bring", output)
+
+    def joined(self):
+        """A branch that joins two others, all by the owner, and is ready. Gives the heads of the two."""
+        self.name = OWNER
+        heads = []
+        for name in ("one", "two"):
+            self.git("switch", "-q", "-C", f"docs/{name}", "origin/dev")
+            self.commit(f"{name}/text", name, f"docs: {name}\n\nSigned-off-by: {flow.OWNER}")
+            heads.append(self.head())
+        self.git("switch", "-q", "-C", "feat/a", "origin/dev")
+        for name in ("one", "two"):
+            self.git("merge", "-q", "--no-ff", "--signoff", "-m", f"docs: merge {name}", f"docs/{name}")
+        self.pull |= {"draft": False, "title": "docs: one and two"}
+        self.now()
+        return heads
+
+    def now(self):
+        self.pull["head"]["sha"] = self.head()
+
+    def test_join_keeps_the_commits(self):
+        heads, head = self.joined(), self.head()
+        code, output = self.merge("--join")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.at("dev", "%P %an <%ae> %cn <%ce>"), f"{self.start} {head} {flow.OWNER} {flow.OWNER}")
+        self.assertEqual(self.at("dev", "%T"), self.git("rev-parse", "HEAD^{tree}"))
+        for each in heads:  # so GitHub calls those pull requests merged too
+            subprocess.run(["git", "merge-base", "--is-ancestor", each, "dev"], cwd=self.hub, check=True)
+        self.assertEqual(self.at("feat/a"), head)
+        self.assertEqual(self.at("dev", "%B").strip(), "docs: one and two (#7)\n\nIt keeps the 4 commits of the branch as they are.\n\n"
+                         f"Signed-off-by: {flow.OWNER}\nChecked: ./check on {head} with dev {self.start[:12]}, {merge.platform.system()} {merge.platform.machine()}")
+
+    def test_join_stops_as_the_other_way_does(self):
+        self.joined()
+        self.assertIn("would merge", self.merge("--join", "--dry")[1])
+        self.pull["draft"] = True
+        self.assertIn("is a draft", self.merge("--join")[1])
+        self.pull["draft"] = False
+        self.commit("result", "3", f"test: no\n\nSigned-off-by: {flow.OWNER}")
+        self.assertIn("push or pull first", self.merge("--join")[1])
+        self.now()
+        self.assertIn("./check failed", self.merge("--join")[1])
+        self.assertEqual(self.at("dev"), self.start)
+
+    def test_join_takes_only_the_owners_commits(self):
+        def refused(*parts):
+            self.now()
+            code, output = self.merge("--join")
+            self.assertEqual((code, self.at("dev")), (1, self.start), output)
+            for part in parts:
+                self.assertIn(part, output)
+            self.joined()
+
+        self.joined()
+        self.name = NAME
+        self.commit("b", "1", f"docs: b\n\nSigned-off-by: {flow.OWNER}")
+        refused("by T <t@example.com>, committed by T <t@example.com>")
+        self.commit("b", "1", "docs: b")
+        refused("no Signed-off-by line")
+        self.commit("b", "1", f"docs: b\n\nSigned-off-by: {flow.OWNER}\nCo-authored-by: T <t@example.com>")
+        refused("names somebody else: 'Co-authored-by: T")
+        # The same in merge commits, which ./check leaves out.
+        for name, about, part in ((NAME, f"docs: m\n\nSigned-off-by: {flow.OWNER}", "by T <t@"), (OWNER, "docs: m", "no Signed-off-by"),
+                                  (OWNER, f"docs: m\n\nSigned-off-by: {flow.OWNER}\nCo-authored-by: T <t@example.com>", "somebody else")):
+            self.git("switch", "-q", "-C", "docs/three", "origin/dev")
+            self.commit("three", "1", f"docs: three\n\nSigned-off-by: {flow.OWNER}")
+            self.git("switch", "-q", "feat/a")
+            self.name = name
+            self.git("merge", "-q", "--no-ff", "-m", about, "docs/three")
+            refused(part)
+
+    def test_join_looks_into_merge_commits(self):
+        self.joined()
+        self.git("switch", "-q", "-C", "docs/three", "origin/dev")
+        self.commit("three", "1", f"docs: three\n\nSigned-off-by: {flow.OWNER}")
+        self.git("switch", "-q", "feat/a")
+        self.git("merge", "-q", "--no-commit", "--no-ff", "docs/three")
+        self.commit("three", "ghp_" + "a1B2" * 9, f"docs: a merge with more in it\n\nSigned-off-by: {flow.OWNER}")
+        self.assertEqual(len(self.git("log", "-1", "--format=%P").split()), 2)
+        self.commit("three", "1", f"docs: and out again\n\nSigned-off-by: {flow.OWNER}")
+        self.now()
+        code, output = self.merge("--join")
+        self.assertEqual((code, self.at("dev")), (1, self.start), output)
+        self.assertRegex(output, "three:1: looks like a GitHub token")
+        self.assertNotIn("a1B2", output)
+
+    def test_join_when_dev_moves(self):
+        self.joined()
+        self.commit("check", f"#!/bin/sh\ncd '{self.root.parent}/other' && git push -q origin dev\n", f"test: a slow check\n\nSigned-off-by: {flow.OWNER}")
+        self.now()
+        other = self.root.parent / "other"
+        subprocess.run(["git", "clone", "-q", self.hub, other], check=True, capture_output=True)
+        (other / "b").write_text("1")
+        for command in (["add", "-A"], ["commit", "-q", "-m", "x"]):
+            subprocess.run(["git", *NAME, *command], cwd=other, check=True)
+        code, output = self.merge("--join")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.at("dev", "%P"), f"{subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=other, capture_output=True, text=True).stdout.strip()} {self.head()}")
+        self.assertIn("meanwhile, without a conflict", self.at("dev", "%B"))
 
     def test_message_of_several_commits(self):
         signed = f"Signed-off-by: {flow.OWNER}"

@@ -411,26 +411,32 @@ def check_commits(repo, base):
     return problems
 
 
-def check_contents(repo, base):
-    """No commit since `base` brings a secret or a large new binary file, also if a later one takes it out: GitHub keeps both."""
+def check_contents(repo, base, merges=False):
+    """No commit since `base` brings a secret or a large new binary file, also if a later one takes it out: GitHub keeps both.
+
+    With `merges` it looks at the merge commits instead, at each file that is not as in one of their parents."""
     def git(*arguments, text=None):
         return subprocess.run(["git", *arguments], cwd=repo.root, check=True, capture_output=True, input=text).stdout
 
     allowed = repo.settings.get("files", {}).get("large", [])
     # Every commit with its files: `:<modes> <old> <new> <state>`, then the path.
-    log = git("log", "--no-merges", "--format=%x01%h", "--raw", "--no-abbrev", "--no-renames", "--diff-filter=AMT", "-z", f"{base}..HEAD")
+    kind = ["--merges", "-c"] if merges else ["--no-merges", "--diff-filter=AMT"]
+    log = git("log", *kind, "--format=%x01%h", "--raw", "--no-abbrev", "--no-renames", "-z", f"{base}..HEAD")
     problems = []
     for entry in log.decode("utf-8", "surrogateescape").split("\1")[1:]:
         commit, *parts = (part.strip("\n") for part in entry.split("\0"))
         commit = commit[:10]
         parts = [part for part in parts if part]
         for about, path in zip(parts[::2], parts[1::2]):
-            _, mode, _, blob, state = about.split()
-            if mode == "160000":
-                continue  # a commit of another repository
+            # One mode and one id for each parent (`::` for two), then those of the commit.
+            fields = about.split()
+            parents = len(fields[0]) - len(fields[0].lstrip(":"))
+            mode, blob, state = fields[parents], fields[2 * parents + 1], fields[-1]
+            if mode == "160000" or not blob.strip("0"):
+                continue  # a commit of another repository, or a file that is gone
             data = git("cat-file", "blob", blob)
             problems += [f"{commit}: {problem}; replace it where it came from, and do not push this commit" for problem in secrets_in(path, data)]
-            if state == "A" and len(data) > LARGE and is_binary(data) and not any(fnmatch.fnmatch(path, pattern) for pattern in allowed):
+            if set(state) == {"A"} and len(data) > LARGE and is_binary(data) and not any(fnmatch.fnmatch(path, pattern) for pattern in allowed):
                 problems.append(f"{commit}: {path}: a new binary file of {len(data) / 1e6:.1f} MB; if it has to be here, name it in `[files] large` of .dev/flow.toml")
     return problems
 
