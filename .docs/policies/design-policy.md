@@ -12,6 +12,13 @@ Kovar is designed before it is built. The design is the product until Gate 0; it
 6. **Fast by design.** A proposal says what it costs at run time, also for those who do not use it, and that cost is nothing (KD-237, [performance policy](performance-policy.md)).
 7. **Evidence before claims.** No unmeasured numbers in public; comparisons name the other side's version and check date.
 
+## Names
+
+- `camelCase` for functions, `PascalCase` for types, whole words (KD-34; std `docs/00-overview.md` has what `from`, `into`, `as` and `to` mean).
+- **One spelling for one thing, in every type and package.** Where JavaScript, TypeScript and Java write a name in the same way, Kovar takes that: it is what people and models write first, and a wrong guess costs another round.
+- So upper and lower case are `toUpperCase`, `toLowerCase`, `isUpperCase`, `isLowerCase`, `toAsciiUpperCase` and `toAsciiLowerCase`, never `…Uppercase` or `…Lowercase`.
+- A name that has to change stays for one release as `@deprecated` with `@migrate`, so `kovar fix --migrations` changes the programs (STB-014).
+
 ## How a decision is made and recorded
 
 | Kind | Register | Id |
