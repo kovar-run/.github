@@ -14,11 +14,12 @@ What changes for all repositories on the day they become public. The website has
 - [ ] Turn on private vulnerability reporting. `SECURITY.md` sends reporters there.
 - [ ] Turn on secret scanning and push protection.
 - [ ] Protect `main` and `dev`: a pull request, one review and a green `check`.
-- [ ] Give outside contributors' workflow runs manual approval.
+- [ ] Look that only the team can open pull requests (`pull_request_creation_policy`: `collaborators_only`) and that issues are on.
+- [ ] Look that the forms for issues show up in this repository.
 
 ## After
 
 - [ ] Publish `security.txt` on kovar.run with the same reporting address (WP-14.10).
 - [ ] Standard runners are free for public repositories. Then the checks of Linux and macOS can run on GitHub for every pull request again ([testing policy](policies/testing-policy.md#where-the-checks-run)).
 - [ ] Upload the packages that are `local` in `.dev/packages.toml` too: until then `./check` on GitHub cannot get them, only a machine with clones can.
-- [ ] Label small, described tasks `good first issue` (WP-21.3).
+- [ ] A person reads new issues each working day and gives `accepted`, a question, or the reason why not (WP-21.3).

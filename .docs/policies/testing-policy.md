@@ -54,7 +54,7 @@ A missing tool fails the step. It is never skipped quietly. A slow step can also
 
 ## Where the checks run
 
-Every minute on GitHub costs money in a private repository. So each system is tested where that is free, and GitHub runs only what we have no machine for (decided by Avaye on 24 December 2026):
+Every minute on GitHub costs money in a private repository, and standard runners are free in a public one. So each system is tested where that is free, and GitHub runs only what we have no machine for (decided by Avaye on 24 December 2026):
 
 | System | Where | When |
 |---|---|---|

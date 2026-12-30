@@ -1,0 +1,16 @@
+name: Join the team
+description: Work on Kovar as a member of the team
+title: "Join: "
+labels: [team]
+body:
+  - type: markdown
+    attributes:
+      value: "Please open this one in [kovar-run/.github](https://github.com/kovar-run/.github/issues/new?template=join.yml). Everybody can read it, so write no private data here."
+  - type: textarea
+    id: work
+    attributes: {label: What you would like to work on}
+    validations: {required: true}
+  - type: textarea
+    id: done
+    attributes: {label: What you have done so far, description: "Issues you opened here, programs in Kovar, or other work that people can look at."}
+    validations: {required: true}

@@ -1,6 +1,6 @@
 ---
 name: Task
-about: A unit of work from the build plan
+about: For the team, a unit of work from the build plan
 labels: task
 ---
 

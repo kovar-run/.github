@@ -48,6 +48,14 @@ class LanesTest(unittest.TestCase):
         self.assertEqual(numbers(lane), [6, 3, 2, 1])
         self.assertEqual([notes for _, notes in lane], [["safety"], ["bug"], ["speed"], []])
 
+    def test_one_from_outside_waits_until_it_is_accepted(self):
+        def issue(number, author, *labels):
+            return {"number": number, "title": "t", "labels": [{"name": label} for label in labels], "author": author}
+
+        issues = [issue(1, {"login": "outside"}, "safety"), issue(2, {"login": "outside"}, "bug", "accepted"),
+                  issue(3, {"login": "member"}), issue(4, None, "bug")]
+        self.assertEqual([it["number"] for it, _ in lanes.issues_to_take("std", issues, {}, {"member"})], [2, 3])
+
     def test_a_pull_request_names_the_issues_it_settles(self):
         requests = {"std": [request(9, body="Fixes #7, #8 and kovar-run/kovar#3. See #5.\nPart of #6"), request(10, body=None)], "spec": [request(1, body="closes other/x#4\nIssue: #2")]}
         self.assertEqual(lanes.settled_by(requests), {("std", 7): ["std#9"], ("std", 8): ["std#9"], ("kovar", 3): ["std#9"], ("std", 6): ["std#9"], ("spec", 2): ["spec#1"]})

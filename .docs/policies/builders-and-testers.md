@@ -34,6 +34,8 @@ A line `After: kovar-run/<repository>#<number>` in the text names what has to be
 
 ## Issues
 
+An issue from outside waits until a person of the team has given it the label `accepted` ([CONTRIBUTING.md](https://github.com/kovar-run/.github/blob/dev/CONTRIBUTING.md)); `flow/lanes.py` leaves it out until then.
+
 What an agent notices beside its work becomes an issue in the repository where the repair belongs, with the program or number that shows it. It is not kept in a report or a session. One label says when it is taken:
 
 | Label | What | Order |

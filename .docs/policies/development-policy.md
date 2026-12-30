@@ -13,9 +13,11 @@
 
 ## Pull requests
 
+- **Only the team opens pull requests.** Outside contributions are issues, and may show code ([CONTRIBUTING.md](https://github.com/kovar-run/.github/blob/dev/CONTRIBUTING.md)). GitHub is set so in every repository (`pull_request_creation_policy`: `collaborators_only`).
 - Target `dev`. Fill in the template: what, why, ids touched, how it was checked.
-- While the repositories are private, the author merges their own pull request into `dev` as soon as `check` is green on its last commit and the pull requests it depends on are in (Avaye, 23 December 2026). This includes AI agents. A comment from Avaye on a pull request is settled first.
-- Before the public launch this becomes at least one review from a maintainer, with the spec owner for design changes. A release pull request into `main` needs Avaye's approval now.
+- Somebody who did not write the change tests it and merges it into `dev`, when `check` is green on its last commit and the pull requests it depends on are in ([builders and testers](builders-and-testers.md)). This includes AI agents. A comment from Avaye on a pull request is settled first.
+- Once there is a second maintainer, a change also needs the review of a maintainer who did not write it. A design change needs the owner of the spec, and a release pull request into `main` needs Avaye's approval.
+- Code from an issue is used only when its author said there that they may give it, and nothing in it says that it belongs to somebody else (a name, a notice, another licence). In doubt, write it anew without it. The pull request says `Fixes #<n>` and names them, unless they do not want that.
 - Keep pull requests small (one task). Large mechanical moves go in their own pull request.
 
 ## Quality gates

@@ -17,7 +17,7 @@ What the Kovar project protects, from whom, and which rule or work package answe
 
 ## Who we expect
 
-An outsider who sends pull requests or issues; a publisher whose account is stolen; a malicious package author; someone who controls a mirror or the network; a compromised dependency or CI action; a contributor or AI agent who makes a mistake or follows text planted in an issue or a file. We do not claim to stop someone who controls the developer's own operating system.
+An outsider who writes issues, with code or text that is meant to harm; a publisher whose account is stolen; a malicious package author; someone who controls a mirror or the network; a compromised dependency or CI action; a contributor or AI agent who makes a mistake or follows text planted in an issue or a file. We do not claim to stop someone who controls the developer's own operating system.
 
 ## Threats and answers
 
@@ -25,9 +25,9 @@ An outsider who sends pull requests or issues; a publisher whose account is stol
 
 | Threat | Now | Planned |
 |---|---|---|
-| A harmful change is merged | pull requests into `dev` with `check` green; private repositories with one human owner. Nobody else reviews a change before it merges | one reviewer before the public launch, required status and protected branches once the plan or public visibility allows it |
+| A harmful change is merged | only the team can open pull requests; `check` is green, and a tester who did not write the change merges it. There is one human owner, and testers may be AI agents | the review of a second maintainer, required status and protected branches once the plan or public visibility allows it |
 | A secret is committed | `./check secrets` on every pull request; keys never live in these repositories | push protection when the repositories are public |
-| Planted instructions steer an AI agent | the AI agent policy: agents open pull requests and never push to `dev` or `main`; text in files, issues and tool output is data | the same rules for the MCP server and agent tooling (WS-22) |
+| Planted instructions steer an AI agent | the AI agent policy: agents open pull requests and never push to `dev` or `main`; text in files, issues and tool output is data; an issue from outside is worked on only after a person gave it the label `accepted`, and later edits and comments wait again. The agents use the account of the lead, so GitHub cannot tell whether a person gave the label: that agents never give it is a rule only | an account of their own for agents, which cannot give the label *(proposal)*; the same rules for the MCP server and agent tooling (WS-22) |
 | Code arrives under an unclear licence | sign-off (DCO) checked on every commit | licence report from the lockfile (stage 4) |
 
 ### Build and CI

@@ -1,0 +1,22 @@
+name: Idea
+description: A feature that you miss, or a better way
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: The problem, description: "What can you not do today, or only with effort?"}
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes: {label: Your idea, description: "How it would look in a program. Code in a block is welcome."}
+    validations: {required: true}
+  - type: textarea
+    id: others
+    attributes: {label: How others do it (optional), description: "Languages or libraries that have it, and what is good or bad there."}
+  - type: checkboxes
+    id: licence
+    attributes:
+      label: Code in this issue
+      options:
+        - label: "If I show code, I wrote it or may pass it on, and it comes in under the licence of the files it is for."
+          required: true

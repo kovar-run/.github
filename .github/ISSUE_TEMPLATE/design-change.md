@@ -10,6 +10,8 @@ labels: design
 
 ## Proposal
 
+<!-- Code or text that you show here you wrote or may pass on. It comes in under the licence of the files it is for. -->
+
 ## Affects
 
 <!-- spec sections, book chapters, laws, models, fixtures -->

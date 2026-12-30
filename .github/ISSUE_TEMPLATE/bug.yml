@@ -1,0 +1,28 @@
+name: Bug
+description: Something is wrong, crashes, is slow, or is hard to understand
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "A hole in the security does not belong here: please [report it privately](https://github.com/kovar-run/.github/blob/dev/SECURITY.md). One thing in one issue, and no passwords, tokens or private data: everybody can read it."
+  - type: textarea
+    id: what
+    attributes: {label: What happens, description: "What did you do, what did you expect, and what came?"}
+    validations: {required: true}
+  - type: textarea
+    id: program
+    attributes: {label: The smallest program that shows it, description: "With the command. For a book: the page and the sentence.", render: text}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Version and system, placeholder: "kovar --version, Linux x86-64"}
+  - type: textarea
+    id: repair
+    attributes: {label: How you would repair it (optional), description: "A few lines of code in a block, or a test that fails today. The team writes the change."}
+  - type: checkboxes
+    id: licence
+    attributes:
+      label: Code in this issue
+      options:
+        - label: "If I show code, I wrote it or may pass it on, and it comes in under the licence of the files it is for."
+          required: true

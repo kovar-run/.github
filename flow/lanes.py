@@ -62,12 +62,15 @@ def settled_by(requests):
     return found
 
 
-def issues_to_take(repository, issues, settled):
-    """The issues that nobody works on, in the order to take them. One with the label `decision` waits for a decision."""
+def issues_to_take(repository, issues, settled, team=None):
+    """The issues that nobody works on, in the order to take them. One with the label `decision` waits for a decision, and
+    one from outside the team for the label `accepted`. Without `team`, all are of the team."""
     lane = []
     for issue in issues:
         labels = {label["name"] for label in issue["labels"]}
         if "decision" in labels or (repository, issue["number"]) in settled:
+            continue
+        if team is not None and "accepted" not in labels and (issue.get("author") or {}).get("login") not in team:
             continue
         rank = next((at for at, label in enumerate(ORDER) if label in labels), len(ORDER))
         lane.append((rank, issue["number"], issue))
@@ -82,6 +85,17 @@ def requests_of(repository, what="pr", fields=FIELDS):
     if done.returncode:
         raise SystemExit(f"{repository}: {done.stderr.strip()}")
     return json.loads(done.stdout)
+
+
+def team_of(repository):
+    """Who may write in a repository. Everybody else is outside."""
+    done = subprocess.run(
+        ["gh", "api", "--paginate", f"repos/{ORG}/{repository}/collaborators?per_page=100", "--jq", ".[] | select(.permissions.push) | .login"],
+        capture_output=True, text=True,
+    )
+    if done.returncode:
+        raise SystemExit(f"{repository}: {done.stderr.strip()}")
+    return set(done.stdout.split())
 
 
 def shown(repository, lane):
@@ -99,16 +113,18 @@ def main(argv=None):
     # All are read, because one may wait for another.
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         wanted = options.repositories or known
-        asked = pool.map(lambda name: requests_of(name, "issue", "number,title,labels"), wanted)
+        asked = pool.map(lambda name: requests_of(name, "issue", "number,title,labels,author"), wanted)
+        teams = pool.map(team_of, wanted)
         requests = dict(zip(known, pool.map(requests_of, known)))
         issues = dict(zip(wanted, asked))
+        team = dict(zip(wanted, teams))
     settled = settled_by(requests)
     still_open = {(name, request["number"]) for name, found in requests.items() for request in found}
     for name in wanted:
         builder, tester = lanes(name, requests[name], still_open)
         count = len(requests[name])
         room = "new work is welcome" if count <= FULL else "full: finish one for each new one"
-        open_issues = issues_to_take(name, issues[name], settled)
+        open_issues = issues_to_take(name, issues[name], settled, team[name])
         first = sum(1 for _, notes in open_issues if notes and notes[0] in ORDER[:2])
         print(f"{name}: {len(builder)} with the builder, {len(tester)} with the tester; {len(open_issues)} issues that nobody has, {first} of them faults; {room}")
         for role, lane in (("builder", builder), ("tester", tester)):
