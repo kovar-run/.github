@@ -8,6 +8,7 @@ What changes for all repositories on the day they become public. The website has
 - [ ] Have one person other than the author review `GOVERNANCE.md` and `TRADEMARKS.md`.
 - [ ] Run `./check --org ..` with every repository cloned beside this one. It finds links that only work for members.
 - [ ] Search the history of every repository for secrets, not only the current files.
+- [ ] Look for third-party files without a licence in the history, also in closed pull requests: GitHub keeps their commits under `refs/pull/<n>` after the branch is deleted, and everybody can fetch them. Known: benchmarks #90 has the token list of OpenAI (`harness/o200k_base.xz`). Ask GitHub support to remove `refs/pull/90` and what it holds, or begin the public history of benchmarks without it.
 
 ## On the day, in each repository
 
