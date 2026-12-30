@@ -42,6 +42,16 @@ class LanesTest(unittest.TestCase):
         _, tester = lanes.lanes("std", [request(1, mergeable="CONFLICTING")], set())
         self.assertEqual(tester[0][1], ["conflict with dev"])
 
+    def test_faults_come_before_speed_and_the_rest_and_a_decision_is_left_out(self):
+        issues = [request(1), request(2, label="speed"), request(3, label="bug"), request(4, label="decision"), request(5, label="safety"), request(6, label="safety")]
+        lane = lanes.issues_to_take("std", issues, {("std", 5): ["std#9"], ("spec", 6): ["spec#1"]})
+        self.assertEqual(numbers(lane), [6, 3, 2, 1])
+        self.assertEqual([notes for _, notes in lane], [["safety"], ["bug"], ["speed"], []])
+
+    def test_a_pull_request_names_the_issues_it_settles(self):
+        requests = {"std": [request(9, body="Fixes #7, #8 and kovar-run/kovar#3. See #5.\nPart of #6"), request(10, body=None)], "spec": [request(1, body="closes other/x#4\nIssue: #2")]}
+        self.assertEqual(lanes.settled_by(requests), {("std", 7): ["std#9"], ("std", 8): ["std#9"], ("kovar", 3): ["std#9"], ("std", 6): ["std#9"], ("spec", 2): ["spec#1"]})
+
 
 if __name__ == "__main__":
     unittest.main()

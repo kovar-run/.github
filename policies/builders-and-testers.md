@@ -26,11 +26,25 @@ A line `After: kovar-run/<repository>#<number>` in the text names what has to be
 
 ## A builder
 
-1. Take the first that there is: a returned pull request, a draft that can be finished, the next open package in `.tasks/plan.md` and `.tasks/streams/`.
+1. Take the first that there is, in this order: a returned pull request, a draft that can be finished, an issue that nobody has, the next open package in `.tasks/plan.md` and `.tasks/streams/`. **Known faults go before new tasks:** what exists has to be right and fast before more is built on it.
 2. Claim it first: the stream row says `in-progress`, and a draft pull request is open, before the work is long. One task has one owner.
 3. Group small tasks that touch the same files into one pull request. Keep apart what can fail for different reasons.
 4. Hand over when the new tests have compiled and run once, the text says what was and was not checked, and `dev` is merged in. A change of the compiler is in both compilers.
 5. **While a repository has more than 15 open pull requests, open one new one only for each that you finished.** **(guess)** Above that, more pull requests only make more conflicts, and nothing is merged sooner.
+
+## Issues
+
+What an agent notices beside its work becomes an issue in the repository where the repair belongs, with the program or number that shows it. It is not kept in a report or a session. One label says when it is taken:
+
+| Label | What | Order |
+|---|---|---|
+| `safety` | reads or writes wrong memory, lets a stranger stop or misuse a program | first |
+| `bug` | a wrong result, a wrong refusal, a rule that is not enforced | second |
+| `speed` | slower or larger than the best of the others, with the number | third |
+| none | everything else | last |
+| `decision` | waits for a decision, or is a proposal | not taken |
+
+A pull request says `Fixes #<n>` for an issue that it settles and `Part of #<n>` for a part; then `flow/lanes.py` gives the issue to nobody else. An issue is closed when the repair is merged and a test holds it, not before.
 
 ## A tester
 

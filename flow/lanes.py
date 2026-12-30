@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Whose turn it is with every open pull request, in the order to take them.
+"""Whose turn it is with every open pull request and issue, in the order to take them.
 
     python3 flow/lanes.py                              all repositories, one line each
     python3 flow/lanes.py --role builder std spec      the work of a builder
@@ -21,6 +21,8 @@ HOME = Path(__file__).resolve().parent.parent
 ORG = "kovar-run"
 FULL = 15  # open pull requests, above which a builder finishes one for each new one
 FIELDS = "number,title,isDraft,mergeable,labels,body,updatedAt"
+ORDER = ("safety", "bug", "speed")  # labels of issues, what goes first; those without one follow
+SETTLES = r"\b(?:fix(?:es|ed)?|close[sd]?|resolve[sd]?|part of|issues?:?)\s+((?:(?:[\w.-]+/[\w.-]+)?#\d+(?:,\s*|\s+and\s+)?)+)"
 
 
 def waits_for(request, repository, still_open):
@@ -48,9 +50,33 @@ def lanes(repository, requests, still_open):
     return [[(request, notes) for _, request, notes in sorted(lane, key=lambda it: it[0])] for lane in (builder, tester)]
 
 
-def requests_of(repository):
+def settled_by(requests):
+    """Which open pull requests say that they work on an issue: `Fixes #7`, `Part of kovar-run/std#7`."""
+    found = {}
+    for repository, those in requests.items():
+        for request in those:
+            for named in re.findall(SETTLES, request["body"] or "", re.I):
+                for owner, name, number in re.findall(r"(?:([\w.-]+)/([\w.-]+))?#(\d+)", named):
+                    if owner in ("", ORG):
+                        found.setdefault((name or repository, int(number)), []).append(f"{repository}#{request['number']}")
+    return found
+
+
+def issues_to_take(repository, issues, settled):
+    """The issues that nobody works on, in the order to take them. One with the label `decision` waits for a decision."""
+    lane = []
+    for issue in issues:
+        labels = {label["name"] for label in issue["labels"]}
+        if "decision" in labels or (repository, issue["number"]) in settled:
+            continue
+        rank = next((at for at, label in enumerate(ORDER) if label in labels), len(ORDER))
+        lane.append((rank, issue["number"], issue))
+    return [(issue, [ORDER[rank]] if rank < len(ORDER) else []) for rank, _, issue in sorted(lane, key=lambda it: it[:2])]
+
+
+def requests_of(repository, what="pr", fields=FIELDS):
     done = subprocess.run(
-        ["gh", "pr", "list", "-R", f"{ORG}/{repository}", "--state", "open", "--limit", "500", "--json", FIELDS],
+        ["gh", what, "list", "-R", f"{ORG}/{repository}", "--state", "open", "--limit", "500", "--json", fields],
         capture_output=True, text=True,
     )
     if done.returncode:
@@ -72,16 +98,24 @@ def main(argv=None):
         parser.error(f"no repository {', '.join(sorted(unknown))}; there are {', '.join(known)}")
     # All are read, because one may wait for another.
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        wanted = options.repositories or known
+        asked = pool.map(lambda name: requests_of(name, "issue", "number,title,labels"), wanted)
         requests = dict(zip(known, pool.map(requests_of, known)))
+        issues = dict(zip(wanted, asked))
+    settled = settled_by(requests)
     still_open = {(name, request["number"]) for name, found in requests.items() for request in found}
-    for name in options.repositories or known:
+    for name in wanted:
         builder, tester = lanes(name, requests[name], still_open)
         count = len(requests[name])
         room = "new work is welcome" if count <= FULL else "full: finish one for each new one"
-        print(f"{name}: {len(builder)} with the builder, {len(tester)} with the tester; {room}")
+        open_issues = issues_to_take(name, issues[name], settled)
+        first = sum(1 for _, notes in open_issues if notes and notes[0] in ORDER[:2])
+        print(f"{name}: {len(builder)} with the builder, {len(tester)} with the tester; {len(open_issues)} issues that nobody has, {first} of them faults; {room}")
         for role, lane in (("builder", builder), ("tester", tester)):
             if options.role == role:
-                print("\n".join(shown(name, lane)) or "  nothing: take the next open package in .tasks/" * (role == "builder") or "  nothing")
+                print("\n".join(shown(name, lane)) or "  no pull request")
+        if options.role == "builder":
+            print("\n".join(["  then these issues:", *shown(name, open_issues)]) if open_issues else "  no issue: take the next open package in .tasks/")
     return 0
 
 
