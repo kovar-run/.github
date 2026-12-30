@@ -1,0 +1,65 @@
+# Builders and testers
+
+How agents keep building while others test. Avaye decided on 30 December 2026 that nobody who builds waits for a test, and that whoever tests also repairs and merges. It adds to the [repository leads policy](repository-leads.md); every other rule stays.
+
+## The roles
+
+| Role | Does | Never does |
+|---|---|---|
+| **Coordinator** (one) | starts the others, gives each its repositories, sets the order between repositories, starts an agent again when its round is over, reports | long work of its own that would hold up the others |
+| **Builder** | takes the next piece of work, writes code, tests and texts, pushes, hands over, takes the next one at once | wait for a test, merge, hold the test machine |
+| **Tester** (one for each repository or group) | reads each change, tests it, repairs what fails, measures, merges | start new features, loosen a test |
+
+The groups are those of the [leads](https://github.com/kovar-run/kovar/blob/dev/plan/10-repository-leads.md): `kovar` alone; `spec`, `conformance`, `verification`, `std` and `batteries`; all others.
+
+## GitHub holds the state
+
+It outlives an agent, a session and a restart. No other list says whose turn it is.
+
+| Pull request | Whose turn |
+|---|---|
+| draft | the builder's: the text says what is missing |
+| draft with the label `returned` | the builder's, before anything else: the last comment says why |
+| ready | the tester's. The builder does not push to it any more |
+
+A line `After: kovar-run/<repository>#<number>` in the text names what has to be merged first. `python3 flow/lanes.py` in `.github` shows both queues of every repository in the order to take them, and `--role builder` or `--role tester` with names of repositories shows one agent its own work.
+
+## A builder
+
+1. Take the first that there is: a returned pull request, a draft that can be finished, the next open package in `.tasks/plan.md` and `.tasks/streams/`.
+2. Claim it first: the stream row says `in-progress`, and a draft pull request is open, before the work is long. One task has one owner.
+3. Group small tasks that touch the same files into one pull request. Keep apart what can fail for different reasons.
+4. Hand over when the new tests have compiled and run once, the text says what was and was not checked, and `dev` is merged in. A change of the compiler is in both compilers.
+5. **While a repository has more than 15 open pull requests, open one new one only for each that you finished.** **(guess)** Above that, more pull requests only make more conflicts, and nothing is merged sooner.
+
+## A tester
+
+1. Take the oldest ready pull request that waits for nothing. What stops another repository, and repairs of wrong programs, go first.
+2. Read the whole change before testing it. Then the cheapest test that could fail, then `./check`.
+3. Test several that fit together as one stack, and merge each through `merge.py`. When the stack fails, find the one at fault and go on with the others.
+4. Repair what fails, with a test where there was none. Return it only when the repair needs another design, changes what the language promises, or failed twice for the same reason.
+5. Measure a change on a speed path. Over the limits of the [performance policy](performance-policy.md) it is not merged; what is slower than the best of the others becomes an issue with its number.
+6. A merge needs the full check of that exact commit. No hurry changes that.
+
+## Where they run
+
+Testers run on the machine of the project, because it has the containers, the counts and the results before a change. Builders run in the cloud, each on a machine of its own, so that they take no memory or processor from the tests. A builder without a cloud machine only reads, writes and uses git here.
+
+Several testers share the machine like this:
+
+- **One heavy job at a time.** Builds, tests and measurements go through its lock, which also waits for enough free memory. A measurement beside a build is worth nothing.
+- **They talk.** Before a job of more than ten minutes a tester writes on the board what it runs, for how long and with how much memory. Whoever has the shorter job that sets more pull requests free goes first. Two testers that need the same build use one.
+- **While one tests, the others read,** repair, solve conflicts and make the next stack. More testers do not make a test faster; smaller tests, stacks and fewer repeated builds do.
+- **Low memory stops new jobs, not running ones.** A job that was ended for lack of memory has no result; it is split and runs again.
+
+## Down to zero
+
+When many pull requests are open, closing them comes before new work. First what is ready, then drafts that only need a test, then drafts that need work. One whose content is in `dev` already, or in another pull request, is closed with a link to it, and its branch is kept. A pull request is never merged or closed only for the count.
+
+## Still asked first
+
+`main`, releases, making something public, costs, deleting work that is nowhere else, a change of the language's goal, and a slowdown over the limit are decided by Avaye.
+
+## Starting again
+
+After a restart the coordinator reads `flow/lanes.py`, the prompts [`builder.md`](https://github.com/kovar-run/.github/blob/dev/.dev/prompts/builder.md) and [`tester.md`](https://github.com/kovar-run/.github/blob/dev/.dev/prompts/tester.md), and starts one agent for each group. Nothing else is needed. The agents run only while a session of the coordinator is open.
