@@ -66,6 +66,35 @@ Several testers share the machine like this:
 - **While one tests, the others read,** repair, solve conflicts and make the next stack. More testers do not make a test faster; smaller tests, stacks and fewer repeated builds do.
 - **Low memory stops new jobs, not running ones.** A job that was ended for lack of memory has no result; it is split and runs again.
 
+## Lessons
+
+Each of these cost hours once. Read them before you start, measure, test or hand over. Whoever makes a new mistake adds a line.
+
+**Before a long run**
+
+1. **Texts first.** The row in `.tasks`, the `Speed:` line and a subject of at most 72 letters are checked on the exact commit before the full check starts. Two full checks were green and could not be merged for a text.
+2. **A test tree is exactly its commit.** Compare them before each run. Old commits and shared trees make results worthless.
+3. **A commit hash is copied from git,** never completed by hand.
+4. **A script says at its end what it did, and the result is read back.** With `set -o pipefail`, `… | head -1` can end a script in silence. After copying a tree, read its commit there.
+
+**When you measure**
+
+5. **Count before you change.** A guess is no finding: "copies are waste" made programs up to 45 % slower.
+6. **Time the whole path,** each step apart, before you choose what to repair. A large block hides the step that costs.
+7. **What measures must not change what it measures.** Compare a total with and without the tool. A layer around a compiler can change the key of its cache.
+8. **A number counts only with the right output.** Compare the output with the expected one in the same step, and give each compiler a cache of its own. A program that ends at once for a missing argument is fast and proves nothing.
+9. **The first build ever, a changed build and an unchanged build** are three numbers.
+10. **Programs of the benchmarks are alike.** Measure the examples too, and programs that read nothing.
+11. **Take hard rivals:** C with GCC and the fastest new compilers, not only C++ and Rust.
+
+**When you change or hand over**
+
+12. **A key of the cache holds all that a build reads.** An old program is worse than a slow build.
+13. **Both compilers give the same output,** in the same pull request or in the next one, and the text says which.
+14. **A shorter check says what it leaves out,** and so does the report. A failing test hid there once.
+15. **A fault that you notice becomes a labelled issue within the hour,** in the repository that owns it, also when it is not your work.
+16. **Say what you did not check.**
+
 ## Down to zero
 
 When many pull requests are open, closing them comes before new work. First what is ready, then drafts that only need a test, then drafts that need work. One whose content is in `dev` already, or in another pull request, is closed with a link to it, and its branch is kept. A pull request is never merged or closed only for the count.
