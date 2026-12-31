@@ -8,6 +8,7 @@
 - **Per-repository docs** live in `.docs/` (working documents that support the repo's plan) or in the repository's published folders (`docs/`, `learn-kovar/`, `spec/`). `.docs/` is for contributors and agents; published folders are for readers.
 - **Every repository says how it is tested and documented** in `.docs/testing.md` and `.docs/documentation.md`, both linked from its README.
 - **Generated files** (`*.html` pages, `workplan.json`) are never edited by hand; change the generator and rerun it.
+- **Large files stay out of git.** The private Google Drive folder [Kovar](https://drive.google.com/drive/folders/1CxoqtOYwRZJU1qQGTVtJgzB3DdgR4c4g) keeps the newest PDFs of the books ("Books (PDF)") and a backup of the project files ("Project files"). Only the owner can open it. GitHub stays the source of truth, and no keys or passwords go into the folder.
 
 ## How a documentation change moves
 
