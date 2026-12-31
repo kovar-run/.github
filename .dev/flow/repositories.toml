@@ -208,26 +208,18 @@ brand = "the colours of the Forge theme"
 "themes/" = "the colour themes"
 
 [book]
-about = "Learn Kovar, the frameworks book and the reference, as pages and PDFs"
-packages = ["book-site", "book-text"]
+about = "the text of Learn Kovar and of the frameworks book"
+packages = ["book-text"]
 kovar = ["learn-kovar/*", "learn-kovar-frameworks/*", "tests/*", "tools/*"]
 
 [book.needs]
-spec = "the text of the Reference, and the grammar for the examples"
-std = "the chapters about std in the Reference"
-batteries = "the chapters about batteries in the Reference"
-verification = "the state of the models in the Spec Tracker"
-conformance = "the state of the tests in the Spec Tracker"
+spec = "the grammar for the examples, and the list of diagnostics"
 kovar = "the compiler that runs the examples"
-brand = "the logo and the drawings"
 
 [book.holds]
 "learn-kovar/" = "the text of Learn Kovar"
 "learn-kovar-frameworks/" = "the text of the frameworks book"
-"assets/" = "styles, fonts and drawings"
-"site/" = "the pages, made by tools/"
-"pdf/" = "the PDFs, made by tools/"
-"tools/" = "the builder"
+"tools/" = "the list of the chapters, and the checks of the text and the examples"
 "tests/" = "tests of the examples"
 
 [website]
@@ -238,15 +230,15 @@ kovar = ["src/*", "test/*", "public/*"]
 book = "the text of the books"
 brand = "the logo, the colours and the drawings"
 spec = "the text of the Reference, and how many decisions, gaps and laws there are"
-verification = "how many models there are"
-std = "the list of the modules"
-batteries = "the list of the packages"
+verification = "how many models there are, and their state in the Spec Tracker"
+std = "the list of the modules, and its chapters in the Reference"
+batteries = "the list of the packages, and their chapters in the Reference"
 conformance = "the state of the tests in the Spec Tracker"
 
 [website.holds]
 "src/" = "the pages, scripts and styles"
 "public/" = "files that are served as they are"
-"build/" = "the builder"
+"build/" = "the builder of the site, and of the pages and PDFs of the books"
 "tools/" = "helpers"
 "test/" = "tests"
 

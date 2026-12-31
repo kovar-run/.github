@@ -4,4 +4,4 @@ Avaye decided on 31 December that the PDFs and the built pages leave `book`, and
 
 - `book` gives the package `book-text`; `website` needs `conformance` too, for the Spec Tracker.
 - Synced into `book` and `website`. The other repositories get it with the next sync.
-- Later, when nothing uses `book-site` any more: remove it, and move the needs of the Reference and the Tracker from `[book.needs]` to `[website.needs]`.
+- After book pull request 120: `book-site` is gone, and the needs of the Reference and the Tracker are those of `website`.
