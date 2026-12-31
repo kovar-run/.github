@@ -96,6 +96,22 @@ Each of these cost hours once. Read them before you start, measure, test or hand
 14. **A shorter check says what it leaves out,** and so does the report. A failing test hid there once.
 15. **A fault that you notice becomes a labelled issue within the hour,** in the repository that owns it, also when it is not your work.
 16. **Say what you did not check.**
+17. **An older change is read against the callers of today.** Search the newest `dev` for each name whose type or meaning it changes. A merge without a conflict still left a wrong caller behind.
+18. **A new pin of `std` builds every program of the speed record,** and each file of std alone, before anything long begins. All unit tests were green while programs of users no longer compiled.
+19. **"Without my change" means a compiler without it too,** not only the source.
+
+**When a job runs**
+
+20. **Prove which build ran.** Cargo compares the time of a file, not its content, so an unpacked or restored file can leave the old program in place: `touch` it. Write down the digest of both programs of a comparison, and stop if they are the same.
+21. **Each new fixture is built alone at every level first,** with a limit of time and memory. One that kept LLVM busy without an end cost three long runs.
+22. **What a job may write has a limit too,** such as `ulimit -f`. A print in a circle filled the disk of everybody in 90 seconds.
+23. **A script that runs is not overwritten.** The shell reads it while it runs, so each job gets a file of its own.
+24. **What the compiler refuses in seconds is found before the wait:** a short `cargo check` comes before the turn at the lock.
+25. **A small helper in a hot place is counted in whole programs, on both processors.** One cost 4 % on x86-64 and nothing on ARM64.
+
+## Clean up
+
+When work is merged or given up, whoever made them removes in the same round: its worktrees, build folders, scratch files and branches, also those of trial runs on GitHub. First look that everything is committed and that each commit is on GitHub or in `dev`; `git worktree remove` goes without force. What belongs to somebody else, or is saved nowhere else, stays and is named in the report.
 
 ## Down to zero
 
