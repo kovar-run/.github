@@ -6,12 +6,15 @@
 The Organisation lead runs it several times a day (policies/repository-leads.md). For each
 repository it says which package has a newer merged version, which shared files are behind, and
 what is with every open pull request: a draft or not, a conflict, how many hours without a change.
+It also names what policies/builders-and-testers.md asks for and was not done: branches that nobody
+removed, issues that stay open after their repair was merged, and too many open pull requests.
 It changes nothing. Needs git, and `gh` for the pull requests.
 """
 
 import argparse
 import datetime
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -22,6 +25,8 @@ sys.path.insert(0, str(HOME / "flow"))
 import packages  # noqa: E402
 
 QUIET = 24  # hours without a change, after which a pull request needs a question
+MANY = 15  # open pull requests in one repository
+SETTLES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+(?:kovar-run/([\w.-]+))?#(\d+)", re.IGNORECASE)
 
 
 def at_dev(clone, path):
@@ -75,15 +80,44 @@ def state(request, now):
     return ", ".join(words)
 
 
-def requests(name):
-    def api(path):
-        done = subprocess.run(["gh", "api", path], capture_output=True, text=True)
-        if done.returncode:
-            raise packages.Problem(done.stderr.strip())
-        return json.loads(done.stdout)
+def left_branches(names, used, lengths=6):
+    """Branches on GitHub without an open pull request."""
+    left = sorted(set(names) - {"dev", "main", "HEAD", "site-kovar"} - set(used))
+    if not left:
+        return []
+    shown = ", ".join(left[:lengths]) + (f" and {len(left) - lengths} more" if len(left) > lengths else "")
+    return [f"branches without an open pull request ({len(left)}): {shown}. Whoever made one removes it"]
 
+
+def settled(merged, still_open, name):
+    """Open issues of `name` that a merged pull request said it settles. `merged` holds (repository, pull request)."""
+    found = {}
+    for repository, request in merged:
+        for other, number in SETTLES.findall(request.get("body") or ""):
+            if (other or repository) == name and int(number) in still_open:
+                found.setdefault(int(number), f"{repository}#{request['number']}")
+    return [f"issue #{number} is open, and {by} is merged and says that it settles it" for number, by in sorted(found.items())]
+
+
+def api(path):
+    done = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    if done.returncode:
+        raise packages.Problem(done.stderr.strip())
+    return json.loads(done.stdout)
+
+
+def requests(name):
     address = f"repos/{packages.ORG}/{name}/pulls"
     return [api(f"{address}/{entry['number']}") for entry in api(f"{address}?state=open&per_page=100")]
+
+
+def merged_lately(name):
+    path = f"repos/{packages.ORG}/{name}/pulls?state=closed&sort=updated&direction=desc&per_page=100"
+    return [(name, entry) for entry in api(path) if entry["merged_at"]]
+
+
+def open_issues(name):
+    return {entry["number"] for entry in api(f"repos/{packages.ORG}/{name}/issues?state=open&per_page=100") if "pull_request" not in entry}
 
 
 def main():
@@ -94,7 +128,13 @@ def main():
     for name in repositories:
         clone = clones / name
         if (clone / ".git").exists():
-            packages.git(clone, "fetch", "--quiet", "origin")
+            packages.git(clone, "fetch", "--quiet", "--prune", "origin")
+    merged = []
+    for name in repositories:
+        try:
+            merged += merged_lately(name)
+        except packages.Problem as problem:
+            print(f"{name}: merged pull requests: {problem}")
     for name in repositories:
         clone, lines = clones / name, []
         if (clone / ".git").exists():
@@ -103,7 +143,14 @@ def main():
         else:
             lines.append("no clone here")
         try:
-            lines += [state(request, now) for request in requests(name)]
+            waiting = requests(name)
+            lines += [state(request, now) for request in waiting]
+            if len(waiting) > MANY:
+                lines.append(f"{len(waiting)} open pull requests, more than {MANY}: finish one before a new one")
+            if (clone / ".git").exists():
+                names = packages.git(clone, "for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin").decode().split()
+                lines += left_branches(names, [request["head"]["ref"] for request in waiting])
+            lines += settled(merged, open_issues(name), name)
         except packages.Problem as problem:
             lines.append(f"pull requests: {problem}")
         print(f"{name}: {'nothing left' if not lines else ''}".rstrip())
