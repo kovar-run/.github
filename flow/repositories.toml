@@ -209,7 +209,7 @@ brand = "the colours of the Forge theme"
 
 [book]
 about = "Learn Kovar, the frameworks book and the reference, as pages and PDFs"
-packages = ["book-site"]
+packages = ["book-site", "book-text"]
 kovar = ["learn-kovar/*", "learn-kovar-frameworks/*", "tests/*", "tools/*"]
 
 [book.needs]
@@ -235,12 +235,13 @@ about = "the website kovar.run"
 kovar = ["src/*", "test/*", "public/*"]
 
 [website.needs]
-book = "the books as pages and PDFs"
+book = "the text of the books"
 brand = "the logo, the colours and the drawings"
-spec = "how many decisions, gaps and laws there are"
+spec = "the text of the Reference, and how many decisions, gaps and laws there are"
 verification = "how many models there are"
 std = "the list of the modules"
 batteries = "the list of the packages"
+conformance = "the state of the tests in the Spec Tracker"
 
 [website.holds]
 "src/" = "the pages, scripts and styles"
