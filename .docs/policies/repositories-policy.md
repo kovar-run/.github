@@ -41,6 +41,7 @@ Take the first line that fits.
    spec ──► conformance ──► kovar, std, batteries, frameworks, editors
    std ───► kovar ──► batteries ──► frameworks
    benchmarks (programs) ──► kovar        brand ──► book ──► website
+   benchmarks (results) ───► website
    toolchain of kovar ──► conformance, benchmarks, examples, book and the tests of std
    ```
 
